@@ -616,7 +616,11 @@
   var dashboard = new DashboardPlayer($('dashboard'), {
     isOnline: function () { return state.online; },
     holdRefresh: function () { return live.admins > 0; },
-    onLoad: function (frame, dcfg) { autoLogin(frame, dcfg, 0, 0); liveStatus(); },
+    onLoad: function (frame, dcfg) {
+      autoLogin(frame, dcfg, 0, 0); liveStatus();
+      clearTimeout(dashWatch.okTimer);
+      dashWatch.okTimer = setTimeout(function () { dashWatch.staleCount = 0; }, 1800000);
+    },
     onState: function (s, detail) {
       if (s === 'playing') {
         state.playbackState = 'playing';
@@ -664,7 +668,28 @@
    *   o portal de login, que recusa ser aberto em iframe) ou o proxy recusou o acesso, reabre o
    *   dashboard pelo proxy — o login automático entra de novo.
    */
-  var dashWatch = { timer: null, renew: null, lastRestart: 0 };
+  var dashWatch = { timer: null, renew: null, lastRestart: 0, staleCount: 0 };
+
+  // a página do dashboard avisa (pelo script do proxy) que as consultas de dados pararam de funcionar
+  window.addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (!m || m.udsDash !== 'stale' || ev.origin !== location.origin) { return; }
+    var frame = dashboard.current;
+    if (!frame || ev.source !== frame.contentWindow) { return; }
+    var d = state.config && state.config.dashboard;
+    if (!d || !isProxied(d)) { return; }
+    var now = Date.now();
+    // espera crescente se o problema persistir: 3, 6, 12… até 30 min entre reaberturas
+    var wait = Math.min(180000 * Math.pow(2, dashWatch.staleCount), 1800000);
+    if (now - dashWatch.lastRestart < wait) { return; }
+    dashWatch.lastRestart = now;
+    dashWatch.staleCount += 1;
+    var why = 'página sem receber dados há ' + Math.round((m.since || 0) / 60) + ' min';
+    log('dashboard: ' + why + ' — reabrindo');
+    setError('Dashboard: ' + why + '; reaberto automaticamente');
+    state.currentContent = d.name + ' (reabrindo: ' + why + ')';
+    startProxiedDashboard(d);
+  });
   function stopDashWatch() {
     clearInterval(dashWatch.timer); clearInterval(dashWatch.renew);
     dashWatch.timer = dashWatch.renew = null;

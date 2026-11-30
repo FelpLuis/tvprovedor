@@ -89,6 +89,15 @@ assinado (24 h) emitido em `POST /api/player/dashboards/{id}/session` para a TV 
 sessão do painel. Como a página fica na mesma origem do player, o login automático é feito pelo
 próprio player dentro do iframe.
 
+### Saúde dos dados do dashboard
+
+O script injetado nas páginas do proxy corrige os endereços que a página monta em JavaScript
+(`fetch`/XHR: `/api/x` e URLs absolutas dos sites permitidos) direto para `/dash/{id}/…`, sem
+depender do service worker (que o navegador da TV pode encerrar — causa de "Failed to fetch" /
+"sem coleta"). Ele também observa essas consultas: se a página passar 3 min tentando sem nenhuma
+resposta boa, avisa o player, que reabre o dashboard (com login automático), com espera crescente
+(3, 6, 12… até 30 min) se o problema continuar.
+
 ## CFTV
 
 Câmeras/canais (`cameras`) guardam a senha criptografada (Fernet, chave derivada de

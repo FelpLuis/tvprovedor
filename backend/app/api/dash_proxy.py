@@ -314,6 +314,72 @@ SHIM_JS = """(function(){
     Element.prototype[m] = wrapped;
   });
 
+  // saúde dos dados: a página consulta APIs (Zabbix etc.) sem recarregar. Se as consultas pararem de
+  // funcionar (sessão vencida, erro, consulta que nunca responde), avisa o player, que reabre o dashboard.
+  (function () {
+    if (window.parent === window) return;
+    var started = 0, lastOk = Date.now(), fails = 0, loadedAt = Date.now(), warned = 0;
+    var mine = function (u) {
+      try {
+        var x = new URL(u, location.href);
+        if (x.origin === location.origin) return x.pathname.indexOf('/__uds') < 0;
+        return /^https?:$/.test(x.protocol) && allowed(x);  // APIs do próprio sistema chamadas com o endereço completo
+      } catch (e) { return false; }
+    };
+    var done = function (ok) { if (ok) { lastOk = Date.now(); fails = 0; } else { fails += 1; } };
+    var good = function (st) { return st > 0 && st < 400; };
+    // endereço montado pela página -> caminho no proxy (não depende do service worker, que o
+    // navegador da TV pode encerrar): "/api/x" -> /dash/N/api/x; https://site-permitido/x -> /dash/N/~/...
+    var fix = function (u) {
+      try {
+        var x = new URL(u, location.href);
+        if (x.origin === location.origin) {
+          if (!ctx.base || x.pathname.indexOf('/dash/') === 0) return null;
+          return ctx.base + x.pathname + x.search + x.hash;
+        }
+        return /^https?:$/.test(x.protocol) && allowed(x) ? proxied(x) : null;
+      } catch (e) { return null; }
+    };
+    var of = window.fetch;
+    if (of) {
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && input.url) || String(input || '');
+        var to = fix(url);
+        if (to) {
+          try { input = typeof input === 'string' || !input.url ? to : new Request(to, input); } catch (e) { input = to; }
+        }
+        if (!mine(url)) return of.call(this, input, init);
+        started = Date.now();
+        return of.call(this, input, init).then(function (r) { done(good(r.status)); return r; },
+          function (e) { if (!(e && e.name === 'AbortError')) done(false); throw e; });
+      };
+    }
+    var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) {
+      this.__udsMine = mine(u);
+      var to = fix(u);
+      if (to) { var a = [].slice.call(arguments); a[1] = to; return XO.apply(this, a); }
+      return XO.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.__udsMine) {
+        started = Date.now();
+        var x = this;
+        x.addEventListener('loadend', function () { done(good(x.status)); });
+      }
+      return XS.apply(this, arguments);
+    };
+    setInterval(function () {
+      var now = Date.now();
+      if (now - loadedAt < 120000 || !started) return;            // página acabou de abrir
+      var stuck = started - lastOk > 180000 && now - lastOk > 180000; // tenta há 3 min e nada dá certo
+      if (stuck && now - warned > 60000) {
+        warned = now;
+        try { window.parent.postMessage({ udsDash: 'stale', fails: fails, since: Math.round((now - lastOk) / 1000) }, location.origin); } catch (e) {}
+      }
+    }, 20000);
+  })();
+
   // recorte: mostra só as partes escolhidas da página (ex.: o 3D e o resumo)
   var CROP = %(crop)s;
   function cropOff() { try { return !!(window.parent && window.parent !== window && window.parent.__udsNoCrop); } catch (e) { return false; } }
