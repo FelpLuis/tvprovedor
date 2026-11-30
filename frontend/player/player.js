@@ -806,7 +806,7 @@
     var base = null;
     try { base = win.__udsProxy && win.__udsProxy.base; } catch (e) { base = null; }
     if (base === '/dash/' + dcfg.id) { return; }  // já está no painel (o portal devolveu pelo "volta")
-    frame.src = dcfg.after_login;
+    frame.src = window.udsFreshUrl ? window.udsFreshUrl(dcfg.after_login) : dcfg.after_login;
   }
 
   function autoLogin(frame, dcfg, tries, submits) {

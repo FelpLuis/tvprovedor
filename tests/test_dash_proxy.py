@@ -190,3 +190,24 @@ def test_expired_site_session_on_data_request_becomes_401(client, admin):
         assert "udsDash: 'login'" in shim and "X-Uds-Login" in shim
     finally:
         dash_proxy.set_client(None)
+
+
+def test_page_never_served_from_tv_cache(client, admin, mock_upstream):
+    """A TV não pode ficar com uma cópia antiga da página: HTML sem cache, marcador de abertura
+    (?__uds=) removido antes de ir ao painel, recarga pelo endereço original também com marcador."""
+    d = _dash(admin)
+    p = f"/dash/{d['id']}"
+    r = admin.get(f"{p}/painel?x=1&__uds=1712345678901")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    assert "last-modified" not in r.headers and "etag" not in r.headers
+    assert str(SEEN["last"].url) == "http://bi.local:8080/painel?x=1"          # marcador não vai ao painel
+    admin.get(f"{p}/painel?__uds=1")
+    assert str(SEEN["last"].url) == "http://bi.local:8080/painel"
+    css = admin.get(f"{p}/static/app.css")
+    assert css.headers["cache-control"] == "no-cache"                          # sem regra do site: confere
+
+    # página do dashboard recarregada pelo endereço original (iframe): volta ao proxy com marcador
+    admin.c.cookies.set("uds_dash_ctx", p)
+    r = admin.get("/painel?x=1", headers={"Sec-Fetch-Dest": "iframe"}, follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"].startswith(f"{p}/painel?x=1&__uds=")
+    assert dash_proxy.strip_bust("a=1&__uds=9&b=2") == "a=1&b=2" and dash_proxy.strip_bust("__uds=9") == ""
