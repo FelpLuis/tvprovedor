@@ -11,8 +11,10 @@
 Acesso: TVs ativadas (cookie de sessão assinado, emitido pela API do player) ou usuários logados
 no painel. O destino é sempre a origem cadastrada no dashboard (nunca uma URL arbitrária).
 """
+import asyncio
 import hashlib
 import json
+import logging
 import hmac
 import re
 import time
@@ -20,16 +22,19 @@ from typing import Optional
 from urllib.parse import quote, unquote, urlsplit
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket, status
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from starlette.background import BackgroundTask
+from websockets.asyncio.client import connect as ws_connect
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.permissions import get_current_screen
 from app.core.security import decode_session_token
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models import Dashboard, Screen, User
 
+log = logging.getLogger("updown.dash_proxy")
 router = APIRouter(tags=["dashboards-proxy"])
 
 COOKIE_PREFIX = "uds_dash_"
@@ -314,6 +319,51 @@ SHIM_JS = """(function(){
     Element.prototype[m] = wrapped;
   });
 
+  // endereço montado pela página -> caminho no proxy: "/api/x" -> /dash/N/api/x;
+  // https://site-permitido/x -> /dash/N/~/https/site/x
+  function toProxy(u) {
+    try {
+      var x = new URL(u, location.href);
+      if (x.origin === location.origin) {
+        if (!ctx.base || x.pathname.indexOf('/dash/') === 0) return null;
+        return ctx.base + x.pathname + x.search + x.hash;
+      }
+      return /^https?:$/.test(x.protocol) && allowed(x) ? proxied(x) : null;
+    } catch (e) { return null; }
+  }
+
+  // painéis "ao vivo": WebSocket e EventSource nunca passam pelo service worker; vão pelo proxy
+  // do UpDown Digital (wss://tv.../dash/N/...), que repassa a conexão ao servidor do painel
+  (function () {
+    var OWS = window.WebSocket;
+    if (OWS && !OWS.__uds) {
+      var wsFix = function (u) {
+        try {
+          var x = new URL(String(u), location.href);
+          if (!/^wss?:$/.test(x.protocol)) return null;
+          var hx = new URL(x.href.replace(/^ws/, 'http'));
+          var path = hx.host === location.host ? (x.pathname.indexOf('/dash/') === 0 ? null : (ctx.base ? ctx.base + x.pathname + x.search : null))
+            : (allowed(hx) ? proxied(hx) : null);
+          return path ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + path : null;
+        } catch (e) { return null; }
+      };
+      var W = function (url, protocols) {
+        var to = wsFix(url) || url;
+        return protocols === undefined ? new OWS(to) : new OWS(to, protocols);
+      };
+      W.prototype = OWS.prototype;
+      W.CONNECTING = 0; W.OPEN = 1; W.CLOSING = 2; W.CLOSED = 3; W.__uds = true;
+      window.WebSocket = W;
+    }
+    var OES = window.EventSource;
+    if (OES && !OES.__uds) {
+      var E = function (url, opts) { return new OES(toProxy(url) || url, opts); };
+      E.prototype = OES.prototype;
+      E.CONNECTING = 0; E.OPEN = 1; E.CLOSED = 2; E.__uds = true;
+      window.EventSource = E;
+    }
+  })();
+
   // saúde dos dados: a página consulta APIs (Zabbix etc.) sem recarregar. Se as consultas pararem de
   // funcionar (sessão vencida, erro, consulta que nunca responde), avisa o player, que reabre o dashboard.
   (function () {
@@ -333,14 +383,7 @@ SHIM_JS = """(function(){
     var fix = function (u) {
       // com o service worker ativo, ele mesmo faz esse desvio (comportamento de sempre)
       try { if (navigator.serviceWorker && navigator.serviceWorker.controller) return null; } catch (e) {}
-      try {
-        var x = new URL(u, location.href);
-        if (x.origin === location.origin) {
-          if (!ctx.base || x.pathname.indexOf('/dash/') === 0) return null;
-          return ctx.base + x.pathname + x.search + x.hash;
-        }
-        return /^https?:$/.test(x.protocol) && allowed(x) ? proxied(x) : null;
-      } catch (e) { return null; }
+      return toProxy(u);
     };
     var of = window.fetch;
     if (of) {
@@ -566,13 +609,29 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
     headers["Accept-Encoding"] = "identity"
 
     body = await request.body()
+    client = get_client()
+    # fluxo de eventos (SSE) fica aberto: sem limite de espera entre um dado e outro
+    sse = "text/event-stream" in request.headers.get("accept", "")
     try:
-        up = await get_client().request(request.method, target, headers=headers, content=body or None)
+        req = client.build_request(request.method, target, headers=headers, content=body or None,
+                                   timeout=httpx.Timeout(30.0, connect=10.0, read=None) if sse else None)
+        up = await client.send(req, stream=True)
     except httpx.HTTPError as e:
         return HTMLResponse(f"<h3>Não foi possível acessar o dashboard ({type(e).__name__}).</h3>", status_code=502)
 
-    content = up.content[:MAX_BODY]
     ctype = up.headers.get("content-type", "")
+    if "text/html" not in ctype and "text/css" not in ctype:
+        # demais respostas (dados, imagens, SSE, arquivos grandes) passam conforme chegam
+        resp = StreamingResponse(_body_iter(up), status_code=up.status_code, background=BackgroundTask(up.aclose))
+        _copy_response_headers(resp, up, site, base)
+        if "text/event-stream" in ctype:
+            resp.headers["X-Accel-Buffering"] = "no"
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
+    try:
+        content = (await up.aread())[:MAX_BODY]
+    finally:
+        await up.aclose()
     if "text/html" in ctype:
         enc = up.encoding or "utf-8"
         original = _original_path(tparts.path + (f"?{tparts.query}" if tparts.query else ""))
@@ -582,6 +641,23 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
         content = _rewrite_css(content.decode(enc, errors="replace"), base).encode(enc, errors="replace")
 
     resp = Response(content=content, status_code=up.status_code)
+    _copy_response_headers(resp, up, site, base)
+    if "text/html" in ctype:
+        # lembra de qual dashboard é a página exibida (para recarregar no endereço original)
+        resp.set_cookie(CTX_COOKIE, quote(base, safe="/~"), httponly=True, samesite="lax", path="/",
+                        secure=get_settings().secure_cookies)
+    return resp
+
+
+async def _body_iter(up: httpx.Response):
+    try:
+        async for chunk in up.aiter_raw():
+            yield chunk
+    except httpx.StreamConsumed:  # resposta já lida (ex.: transporte de testes)
+        yield up.content
+
+
+def _copy_response_headers(resp: Response, up: httpx.Response, site: "Site", base: str) -> None:
     for k, v in up.headers.multi_items():
         if k.lower() not in DROP_RESPONSE:
             resp.headers.append(k, v)
@@ -590,11 +666,82 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
     for raw in up.headers.get_list("set-cookie"):
         resp.headers.append("Set-Cookie", _rewrite_cookie(raw, site.prefix))
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
-    if "text/html" in ctype:
-        # lembra de qual dashboard é a página exibida (para recarregar no endereço original)
-        resp.set_cookie(CTX_COOKIE, quote(base, safe="/~"), httponly=True, samesite="lax", path="/",
-                        secure=get_settings().secure_cookies)
-    return resp
+
+
+# ---------------------------------------------------------------- WebSocket (painéis "ao vivo")
+
+@router.websocket("/dash/{dash_id}/{path:path}")
+async def proxy_ws(ws: WebSocket, dash_id: int, path: str):
+    """Repassa o WebSocket da página do dashboard para o servidor dela (ex.: painel ao vivo)."""
+    origin = ws.headers.get("origin")
+    if origin and urlsplit(origin).netloc.lower() != (ws.headers.get("host") or "").lower():
+        await ws.close(code=4403)
+        return
+    db = SessionLocal()
+    try:
+        d = db.get(Dashboard, dash_id)
+        ok = d is not None and d.is_active and _authorized(ws, db, dash_id)
+        site = Site(d) if ok else None
+    finally:
+        db.close()
+    if not ok:
+        await ws.close(code=4401)
+        return
+    target = site.upstream(path)
+    if target is None:
+        await ws.close(code=4403)
+        return
+    if ws.url.query:
+        target += f"?{ws.url.query}"
+    tp = urlsplit(target)
+    up_url = ("wss" if tp.scheme == "https" else "ws") + target[len(tp.scheme):]
+    headers = []
+    cookies = "; ".join(f"{k}={v}" for k, v in ws.cookies.items()
+                        if not k.startswith(COOKIE_PREFIX) and k != get_settings().cookie_name and k != CTX_COOKIE)
+    if cookies:
+        headers.append(("Cookie", cookies))
+    for h in ("user-agent", "accept-language"):
+        if ws.headers.get(h):
+            headers.append((h, ws.headers[h]))
+    protocols = [p.strip() for p in (ws.headers.get("sec-websocket-protocol") or "").split(",") if p.strip()]
+    try:
+        upstream = await ws_connect(up_url, additional_headers=headers, origin=f"{tp.scheme}://{tp.netloc}",
+                                    subprotocols=protocols or None, open_timeout=15, max_size=MAX_BODY,
+                                    ping_interval=25)
+    except Exception as e:  # servidor do painel fora do ar, recusou etc.
+        log.info("websocket do dashboard %s: falha ao conectar em %s (%s)", dash_id, tp.netloc, type(e).__name__)
+        await ws.close(code=1011)
+        return
+    await ws.accept(subprotocol=upstream.subprotocol)
+
+    async def client_to_upstream():
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                break
+            if msg.get("text") is not None:
+                await upstream.send(msg["text"])
+            elif msg.get("bytes") is not None:
+                await upstream.send(msg["bytes"])
+
+    async def upstream_to_client():
+        async for data in upstream:
+            if isinstance(data, bytes):
+                await ws.send_bytes(data)
+            else:
+                await ws.send_text(data)
+
+    tasks = [asyncio.create_task(client_to_upstream()), asyncio.create_task(upstream_to_client())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await upstream.close()
+        try:
+            await ws.close()
+        except Exception:
+            pass
 
 
 def referer_dash_prefix(request: Request) -> Optional[str]:

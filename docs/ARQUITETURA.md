@@ -89,6 +89,14 @@ assinado (24 h) emitido em `POST /api/player/dashboards/{id}/session` para a TV 
 sessão do painel. Como a página fica na mesma origem do player, o login automático é feito pelo
 próprio player dentro do iframe.
 
+### Painéis ao vivo (WebSocket e SSE)
+
+O proxy repassa WebSockets (`/dash/{id}/…` → `wss://servidor-do-painel/…`, com os cookies do
+painel e `Origin` do próprio painel) e transmite em fluxo as respostas que não são HTML/CSS
+(dados, imagens, `text/event-stream` sem limite de espera). O script injetado reescreve os
+endereços de `new WebSocket(...)` e `new EventSource(...)` para o proxy — o service worker não
+intercepta essas conexões. Sem isso, painéis "ao vivo" mostram "sem conexão com o servidor".
+
 ### Saúde dos dados do dashboard
 
 O script injetado nas páginas do proxy corrige os endereços que a página monta em JavaScript
