@@ -11,6 +11,19 @@
 (function (global) {
   'use strict';
 
+  /**
+   * Página pelo proxy (/dash/…): endereço único a cada abertura (?__uds=<hora>, que o proxy remove).
+   * Assim o navegador da TV nunca mostra uma cópia antiga guardada em cache — em várias TVs o
+   * "limpar cache" do app não apaga o cache do navegador embutido.
+   */
+  function fresh(url) {
+    if (typeof url !== 'string' || url.indexOf('/dash/') !== 0) { return url; }
+    var i = url.indexOf('#');
+    var base = i >= 0 ? url.slice(0, i) : url, frag = i >= 0 ? url.slice(i) : '';
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + '__uds=' + Date.now() + frag;
+  }
+  global.udsFreshUrl = fresh;
+
   function DashboardPlayer(container, hooks) {
     this.container = container;
     this.hooks = hooks || {};
@@ -127,7 +140,7 @@
     }, timeout);
 
     if (first) { this._report('loading', cfg.name); }
-    frame.src = cfg.url; // um iframe novo sempre recarrega a página por completo
+    frame.src = fresh(cfg.url); // um iframe novo sempre recarrega a página por completo
     this.container.appendChild(frame);
     this._sizeFrame(frame);
   };

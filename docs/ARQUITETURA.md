@@ -101,6 +101,14 @@ hora e o login automático entra de novo (no máximo uma reabertura por minuto).
 formulários seguem o redirecionamento normalmente. Se a página ficar mais de 2 min parada na tela de
 login, o player reabre (com login automático) ou avisa no histórico da TV que falta configurar o login.
 
+### Cache da página na TV
+
+A página do dashboard sai do proxy com `Cache-Control: no-store` (e respostas sem regra de cache do
+site, com `no-cache`). O player abre cada página com um endereço único (`?__uds=<hora>`, removido
+pelo proxy antes de ir ao painel), e a recarga pelo endereço original também; assim a TV nunca mostra
+uma cópia antiga guardada antes de uma atualização do painel — em várias TVs o "limpar cache" do app
+não apaga o cache do navegador embutido.
+
 ### Painéis ao vivo (WebSocket e SSE)
 
 O proxy repassa WebSockets (`/dash/{id}/…` → `wss://servidor-do-painel/…`, com os cookies do

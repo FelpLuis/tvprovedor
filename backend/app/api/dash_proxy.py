@@ -234,6 +234,23 @@ _CSS_URL = re.compile(r"""url\(\s*(["']?)/(?!/)""", re.I)
 
 
 # caminhos do próprio UpDown Digital: a página do dashboard não pode assumir esses endereços
+# marcador que o player põe no endereço a cada abertura (?__uds=<hora>): o navegador da TV nunca usa
+# uma cópia antiga da página guardada em cache. Removido antes de repassar ao painel.
+BUST_PARAM = "__uds"
+_BUST_RE = re.compile(r"(?:^|&)" + BUST_PARAM + r"=[^&]*")
+
+
+def strip_bust(query: str) -> str:
+    return _BUST_RE.sub("", query or "").lstrip("&")
+
+
+def with_bust(url: str) -> str:
+    """Acrescenta ?__uds=<hora> (antes do #) para a página não sair do cache do navegador."""
+    base, sep, frag = url.partition("#")
+    base = base + ("&" if "?" in base else "?") + f"{BUST_PARAM}={int(time.time() * 1000)}"
+    return base + sep + frag
+
+
 RESERVED_PATHS = ("/api", "/player", "/dash", "/js/", "/css/", "/app/", "/apk", "/docs", "/redoc", "/openapi.json")
 CTX_COOKIE = "uds_dash_ctx"
 
@@ -640,8 +657,9 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
     target = site.upstream(path)
     if target is None:
         return HTMLResponse("<h3>Endereço fora dos sites permitidos para este dashboard.</h3>", status_code=403)
-    if request.url.query:
-        target += f"?{request.url.query}"
+    query = strip_bust(request.url.query)
+    if query:
+        target += f"?{query}"
     tparts = urlsplit(target)
     t_origin = f"{tparts.scheme}://{tparts.netloc}"
     base = site.page_base(path)
@@ -707,6 +725,12 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
     resp = Response(content=content, status_code=up.status_code)
     _copy_response_headers(resp, up, site, base)
     if "text/html" in ctype:
+        # a página é reescrita pelo proxy a cada vez: nunca guardar (a TV fica dias com a mesma
+        # aba aberta e, com cópia em cache, não via a versão nova do painel)
+        resp.headers["Cache-Control"] = "no-store"
+        for h in ("ETag", "Last-Modified", "Expires"):
+            if h in resp.headers:
+                del resp.headers[h]
         # lembra de qual dashboard é a página exibida (para recarregar no endereço original)
         resp.set_cookie(CTX_COOKIE, quote(base, safe="/~"), httponly=True, samesite="lax", path="/",
                         secure=get_settings().secure_cookies)
@@ -730,6 +754,9 @@ def _copy_response_headers(resp: Response, up: httpx.Response, site: "Site", bas
     for raw in up.headers.get_list("set-cookie"):
         resp.headers.append("Set-Cookie", _rewrite_cookie(raw, site.prefix))
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    if "cache-control" not in up.headers and "expires" not in up.headers:
+        # sem regra do site: o navegador confere se mudou (sem isso ele "adivinha" e guarda por dias)
+        resp.headers["Cache-Control"] = "no-cache"
 
 
 # ---------------------------------------------------------------- WebSocket (painéis "ao vivo")
@@ -755,8 +782,8 @@ async def proxy_ws(ws: WebSocket, dash_id: int, path: str):
     if target is None:
         await ws.close(code=4403)
         return
-    if ws.url.query:
-        target += f"?{ws.url.query}"
+    if strip_bust(ws.url.query):
+        target += f"?{strip_bust(ws.url.query)}"
     tp = urlsplit(target)
     up_url = ("wss" if tp.scheme == "https" else "ws") + target[len(tp.scheme):]
     headers = []
@@ -826,7 +853,7 @@ def iframe_redirect(request: Request) -> Optional[RedirectResponse]:
     if not re.fullmatch(r"/dash/\d+(?:/~/https?/[^/?#]+)?", ctx):
         return None
     target = ctx + request.url.path + (f"?{request.url.query}" if request.url.query else "")
-    return RedirectResponse(target, status_code=307)
+    return RedirectResponse(with_bust(target), status_code=307)
 
 
 def fallback_redirect(request: Request) -> Optional[RedirectResponse]:
