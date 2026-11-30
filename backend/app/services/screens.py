@@ -227,6 +227,12 @@ def player_config(screen: Screen) -> Dict[str, Any]:
                 "version": d.version,
                 "auth": dashboard_auth(d),
             }
+            auth = cfg["dashboard"]["auth"]
+            if d.display_mode == "proxy" and auth and auth.get("login_url"):
+                from app.api.dash_proxy import Site
+
+                # página de login (ex.: portal SSO) aberta pelo proxy antes do painel
+                auth["login_proxy_url"] = Site(d).to_proxy(auth["login_url"]) or ""
     cfg["config_hash"] = config_hash(cfg)
     return cfg
 

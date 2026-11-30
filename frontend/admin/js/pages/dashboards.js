@@ -47,7 +47,7 @@ function fields(values, isEdit) {
       { name: 'username', label: 'Usuário', autocomplete: 'off', placeholder: 'tv.comercial', auth: true },
       { name: 'password', label: isEdit ? 'Senha (vazio = manter a atual)' : 'Senha', type: 'password', autocomplete: 'new-password', omitEmpty: isEdit, auth: true },
       { name: 'login_url', label: 'Página de login (opcional)', full: true, auth: true, placeholder: 'http://10.0.0.20:8080/login',
-        help: 'Só se o login ficar em outro endereço: o app entra por ela e depois abre a URL do dashboard.' },
+        help: 'Use quando o painel não mostra a tela de login sozinho (fica "sem dados"/"Failed to fetch" sem sessão). A TV entra primeiro por esta página e depois abre o painel. Ex.: https://portal.updown.com.br/login?sistema=…&volta=… (copie o endereço que aparece ao clicar em "Sair" no painel).' },
       { name: 'user_selector', label: 'Campo de usuário (avançado)', placeholder: '#email', auth: true,
         help: 'Seletor CSS; vazio = detectar sozinho.' },
       { name: 'submit_selector', label: 'Botão entrar (avançado)', placeholder: 'button[type=submit]', auth: true,

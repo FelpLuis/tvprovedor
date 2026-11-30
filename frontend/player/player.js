@@ -653,6 +653,12 @@
       var copy = {};
       for (var k in d) { if (d.hasOwnProperty(k)) { copy[k] = d[k]; } }
       copy.url = res.url;
+      // painel que não mostra a tela de login sozinho (só dá erro sem sessão): entra primeiro
+      // pela página de login configurada (ex.: portal SSO) e depois abre o painel
+      if (d.auth && d.auth.type === 'login_form' && d.auth.login_proxy_url) {
+        copy.after_login = res.url;
+        copy.url = d.auth.login_proxy_url;
+      }
       dashboard.start(copy);
       watchProxiedDashboard(d);
     }).catch(function (err) {
@@ -749,6 +755,14 @@
    * visível, o de usuário antes dele, preenche disparando os eventos que frameworks (React/Angular)
    * esperam e envia. Repete enquanto a tela de login estiver aparecendo (máx. 3 envios).
    */
+  function goToDashboardAfterLogin(frame, dcfg, win) {
+    if (!dcfg.after_login || !frame.parentNode) { return; }
+    var base = null;
+    try { base = win.__udsProxy && win.__udsProxy.base; } catch (e) { base = null; }
+    if (base === '/dash/' + dcfg.id) { return; }  // já está no painel (o portal devolveu pelo "volta")
+    frame.src = dcfg.after_login;
+  }
+
   function autoLogin(frame, dcfg, tries, submits) {
     var a = dcfg && dcfg.auth;
     if (!a || a.type !== 'login_form' || !frame.parentNode) { return; }
@@ -760,8 +774,13 @@
     var all = [].slice.call(doc.querySelectorAll('input'));
     var pass = q(a.pass_selector) || all.filter(function (i) { return i.type === 'password' && vis(i); })[0];
     if (!pass) {
-      if (submits > 0) { state.currentContent = dcfg.name; return; }  // entrou
-      if (tries < 8) { setTimeout(function () { autoLogin(frame, dcfg, tries + 1, submits); }, 1500); }
+      if (submits > 0 || tries >= 8) {
+        // entrou (ou já tinha sessão): se ainda estiver no site de login, vai para o painel
+        goToDashboardAfterLogin(frame, dcfg, win);
+        if (submits > 0) { state.currentContent = dcfg.name; }
+        return;
+      }
+      setTimeout(function () { autoLogin(frame, dcfg, tries + 1, submits); }, 1500);
       return;
     }
     if (submits >= 3) { setError('Dashboard: falha no login (a página continua pedindo usuário/senha)'); return; }
