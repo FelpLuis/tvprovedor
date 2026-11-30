@@ -97,6 +97,14 @@ painel e `Origin` do próprio painel) e transmite em fluxo as respostas que não
 endereços de `new WebSocket(...)` e `new EventSource(...)` para o proxy — o service worker não
 intercepta essas conexões. Sem isso, painéis "ao vivo" mostram "sem conexão com o servidor".
 
+### Painéis que não pedem login sozinhos
+
+Alguns painéis (ex.: Alertas GPON) abrem sem sessão e só mostram erro ("Failed to fetch") — a
+tela de login nunca aparece, então o login automático não age. Com **Página de login** preenchida
+(ex.: o endereço do portal com `volta=`), o player abre primeiro essa página pelo proxy, entra com
+o usuário/senha do dashboard e depois abre o painel. Toda reabertura automática repete o caminho,
+então a sessão vencida se renova sozinha.
+
 ### Saúde dos dados do dashboard
 
 O script injetado nas páginas do proxy corrige os endereços que a página monta em JavaScript
