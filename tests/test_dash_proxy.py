@@ -140,3 +140,53 @@ def test_proxy_follows_sso_across_company_sites(client, admin):
         assert 'DOMAIN = "updown.com.br"' in shim and "addEventListener('navigate'" in shim
     finally:
         dash_proxy.set_client(None)
+
+
+def pon_upstream(request: httpx.Request) -> httpx.Response:
+    """Painel atrás do Portal NOC (nginx auth_request): sem sessão, tudo vira 302 para o portal."""
+    if "sso=ok" not in request.headers.get("cookie", ""):
+        volta = f"https://monitoramento.updown.com.br:8446{request.url.path}"
+        return httpx.Response(302, headers={"Location": f"https://portal.updown.com.br/login?sistema=pon&volta={volta}"})
+    if request.url.path == "/api/old":
+        return httpx.Response(302, headers={"Location": "/api/state"})              # mesmo site: segue normal
+    if request.url.path == "/api/cdn":
+        return httpx.Response(302, headers={"Location": "https://cdn.example.com/x.json"})  # fora da empresa
+    return httpx.Response(200, json={"ok": True})
+
+
+def test_expired_site_session_on_data_request_becomes_401(client, admin):
+    """Sessão do portal vencida: a consulta de dados recebe 401 + X-Uds-Login (não um 302 que o
+    navegador transforma em "Failed to fetch"); a página continua indo para o login normalmente."""
+    dash_proxy.set_client(httpx.AsyncClient(transport=httpx.MockTransport(pon_upstream), follow_redirects=False))
+    try:
+        d = admin.post("/api/dashboards", json={"name": "Alertas PON", "kind": "other", "display_mode": "proxy",
+                                                "url": "https://monitoramento.updown.com.br:8446/"}).json()
+        p = f"/dash/{d['id']}"
+        fetch_h = {"Sec-Fetch-Dest": "empty", "Sec-Fetch-Mode": "cors"}
+        r = admin.get(f"{p}/api/state", headers=fetch_h, follow_redirects=False)
+        assert r.status_code == 401 and r.headers["x-uds-login"] == "1" and r.json()["error"] == "login"
+
+        # navegação da página (iframe): continua indo para o portal pelo proxy
+        r = admin.get(f"{p}/", headers={"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "navigate"}, follow_redirects=False)
+        assert r.status_code == 302 and r.headers["location"].startswith(f"{p}/~/https/portal.updown.com.br/login")
+        # navegador antigo (sem Sec-Fetch-*): página pede HTML -> 302; consulta (JSON) -> 401
+        r = admin.get(f"{p}/", headers={"Accept": "text/html,*/*"}, follow_redirects=False)
+        assert r.status_code == 302
+        r = admin.get(f"{p}/api/state", headers={"Accept": "application/json"}, follow_redirects=False)
+        assert r.status_code == 401
+        # envio de formulário/POST nunca é trocado
+        r = admin.post(f"{p}/api/state", headers=fetch_h, follow_redirects=False)
+        assert r.status_code == 302
+
+        # com sessão: redirecionamento no mesmo site ou para fora da empresa segue como antes
+        admin.c.cookies.set("sso", "ok", path=f"{p}/")
+        assert admin.get(f"{p}/api/state", headers=fetch_h).json() == {"ok": True}
+        r = admin.get(f"{p}/api/old", headers=fetch_h, follow_redirects=False)
+        assert r.status_code == 302 and r.headers["location"] == f"{p}/api/state"
+        r = admin.get(f"{p}/api/cdn", headers=fetch_h, follow_redirects=False)
+        assert r.status_code == 302 and r.headers["location"] == "https://cdn.example.com/x.json"
+
+        shim = admin.get(f"{p}/__uds_shim.js").text
+        assert "udsDash: 'login'" in shim and "X-Uds-Login" in shim
+    finally:
+        dash_proxy.set_client(None)

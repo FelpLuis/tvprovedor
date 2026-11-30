@@ -89,6 +89,18 @@ assinado (24 h) emitido em `POST /api/player/dashboards/{id}/session` para a TV 
 sessão do painel. Como a página fica na mesma origem do player, o login automático é feito pelo
 próprio player dentro do iframe.
 
+### Sessão do site vencida (portal de login na frente do painel)
+
+Painéis atrás de um login único (ex.: Portal NOC via nginx `auth_request`) respondem às consultas de
+dados com `302` para o portal quando a sessão vence. O navegador não segue esse redirecionamento numa
+consulta (`fetch`/XHR): a página ficava "sem conexão com o servidor" até o aviso de "sem dados"
+(3 min, com espera crescente até 30 min). Agora, numa consulta de dados (`Sec-Fetch-Dest: empty`,
+GET) redirecionada para **outro** site permitido do dashboard, o proxy responde `401` com
+`X-Uds-Login: 1`. O script injetado avisa o player (`udsDash: 'login'`), que reabre o dashboard na
+hora e o login automático entra de novo (no máximo uma reabertura por minuto). Navegações e
+formulários seguem o redirecionamento normalmente. Se a página ficar mais de 2 min parada na tela de
+login, o player reabre (com login automático) ou avisa no histórico da TV que falta configurar o login.
+
 ### Painéis ao vivo (WebSocket e SSE)
 
 O proxy repassa WebSockets (`/dash/{id}/…` → `wss://servidor-do-painel/…`, com os cookies do
