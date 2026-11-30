@@ -292,8 +292,13 @@ echo '30 2 * * * root /opt/updown-digital/app/scripts/backup.sh >> /var/log/updo
 Restauração (pede confirmação e para o serviço durante o processo):
 
 ```bash
-sudo /opt/updown-digital/app/scripts/restore.sh /var/backups/updown-digital/db-AAAAMMDD-HHMMSS.dump /var/backups/updown-digital/storage-AAAAMMDD-HHMMSS.tar.gz
+sudo /opt/updown-digital/app/scripts/restore.sh /var/backups/updown-digital/db-AAAAMMDD-HHMMSS.dump /var/backups/updown-digital/storage
 ```
+
+Espaço: as mídias ficam numa cópia espelho (`/var/backups/updown-digital/storage`, via `rsync`) que
+só recebe os arquivos novos; do banco ficam os 5 dumps mais recentes (`UDS_BACKUP_KEEP`). Antes de
+gravar, o script confere o espaço livre (reserva de 1 GB, `UDS_BACKUP_MIN_FREE_MB`) e para sem
+encher o disco. Para outro disco: `UDS_BACKUP_DIR=/mnt/backup`. Sem mídias: `UDS_BACKUP_MEDIA=0`.
 
 Copie os backups para fora do servidor (outro storage do Proxmox, NAS etc.).
 
