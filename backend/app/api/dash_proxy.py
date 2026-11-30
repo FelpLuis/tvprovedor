@@ -331,6 +331,8 @@ SHIM_JS = """(function(){
     // endereço montado pela página -> caminho no proxy (não depende do service worker, que o
     // navegador da TV pode encerrar): "/api/x" -> /dash/N/api/x; https://site-permitido/x -> /dash/N/~/...
     var fix = function (u) {
+      // com o service worker ativo, ele mesmo faz esse desvio (comportamento de sempre)
+      try { if (navigator.serviceWorker && navigator.serviceWorker.controller) return null; } catch (e) {}
       try {
         var x = new URL(u, location.href);
         if (x.origin === location.origin) {
