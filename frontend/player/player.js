@@ -671,6 +671,20 @@
   var dashWatch = { timer: null, renew: null, lastRestart: 0, staleCount: 0 };
 
   // a página do dashboard avisa (pelo script do proxy) que as consultas de dados pararam de funcionar
+  function browserVersion() {
+    var mm = /(Chrome|Firefox|Version)\/(\d+)/.exec(navigator.userAgent || '');
+    return mm ? mm[1] + ' ' + mm[2] : (navigator.userAgent || '').slice(0, 60);
+  }
+
+  // diagnóstico: a página do dashboard informa qual consulta falhou (aparece no histórico da TV)
+  window.addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (!m || m.udsDash !== 'neterr' || ev.origin !== location.origin) { return; }
+    if (!dashboard.current || ev.source !== dashboard.current.contentWindow) { return; }
+    setError('Dashboard: falha em ' + String(m.url || '').slice(0, 160) + ' — ' + String(m.why || '').slice(0, 120) +
+      ' · navegador da TV: ' + browserVersion());
+  });
+
   window.addEventListener('message', function (ev) {
     var m = ev.data;
     if (!m || m.udsDash !== 'stale' || ev.origin !== location.origin) { return; }
