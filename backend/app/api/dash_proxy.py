@@ -349,7 +349,13 @@ SHIM_JS = """(function(){
       };
       var W = function (url, protocols) {
         var to = wsFix(url) || url;
-        return protocols === undefined ? new OWS(to) : new OWS(to, protocols);
+        var sock = protocols === undefined ? new OWS(to) : new OWS(to, protocols);
+        var opened = false;
+        sock.addEventListener('open', function () { opened = true; });
+        sock.addEventListener('close', function (ev) {
+          if (!opened && window.__udsNetReport) window.__udsNetReport(to, 'WebSocket não conectou (código ' + ev.code + ')');
+        });
+        return sock;
       };
       W.prototype = OWS.prototype;
       W.CONNECTING = 0; W.OPEN = 1; W.CLOSING = 2; W.CLOSED = 3; W.__uds = true;
@@ -376,7 +382,15 @@ SHIM_JS = """(function(){
         return /^https?:$/.test(x.protocol) && allowed(x);  // APIs do próprio sistema chamadas com o endereço completo
       } catch (e) { return false; }
     };
-    var done = function (ok) { if (ok) { lastOk = Date.now(); fails = 0; } else { fails += 1; } };
+    var lastReport = 0;
+    var report = function (url, why) {
+      var now = Date.now();
+      if (now - lastReport < 60000) return;   // no máximo um aviso por minuto
+      lastReport = now;
+      try { window.parent.postMessage({ udsDash: 'neterr', url: String(url).slice(0, 200), why: String(why).slice(0, 160) }, location.origin); } catch (e) {}
+    };
+    window.__udsNetReport = report;
+    var done = function (ok, url, why) { if (ok) { lastOk = Date.now(); fails = 0; } else { fails += 1; report(url, why); } };
     var good = function (st) { return st > 0 && st < 400; };
     // endereço montado pela página -> caminho no proxy (não depende do service worker, que o
     // navegador da TV pode encerrar): "/api/x" -> /dash/N/api/x; https://site-permitido/x -> /dash/N/~/...
@@ -395,14 +409,16 @@ SHIM_JS = """(function(){
         }
         if (!mine(url)) return of.call(this, input, init);
         started = Date.now();
-        return of.call(this, input, init).then(function (r) { done(good(r.status)); return r; },
-          function (e) { if (!(e && e.name === 'AbortError')) done(false); throw e; });
+        var sent = typeof input === 'string' ? input : (input && input.url) || url;
+        return of.call(this, input, init).then(function (r) { done(good(r.status), sent, 'HTTP ' + r.status); return r; },
+          function (e) { if (!(e && e.name === 'AbortError')) done(false, sent, (e && e.message) || e); throw e; });
       };
     }
     var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.open = function (m, u) {
       this.__udsMine = mine(u);
       var to = fix(u);
+      this.__udsUrl = to || u;
       if (to) { var a = [].slice.call(arguments); a[1] = to; return XO.apply(this, a); }
       return XO.apply(this, arguments);
     };
@@ -410,7 +426,7 @@ SHIM_JS = """(function(){
       if (this.__udsMine) {
         started = Date.now();
         var x = this;
-        x.addEventListener('loadend', function () { done(good(x.status)); });
+        x.addEventListener('loadend', function () { done(good(x.status), x.__udsUrl, x.status ? 'HTTP ' + x.status : 'XHR sem resposta'); });
       }
       return XS.apply(this, arguments);
     };
