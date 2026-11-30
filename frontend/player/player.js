@@ -710,11 +710,42 @@
     state.currentContent = d.name + ' (reabrindo: ' + why + ')';
     startProxiedDashboard(d);
   });
+  // a sessão do site do dashboard venceu (o proxy avisou: a consulta foi mandada para o login):
+  // reabre na hora pelo proxy — o login automático entra de novo
+  window.addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (!m || m.udsDash !== 'login' || ev.origin !== location.origin) { return; }
+    var frame = dashboard.current;
+    if (!frame || ev.source !== frame.contentWindow) { return; }
+    var d = state.config && state.config.dashboard;
+    if (!d || !isProxied(d)) { return; }
+    var now = Date.now();
+    if (now - dashWatch.lastRestart < 60000) { return; }  // no máximo 1 reabertura por minuto
+    dashWatch.lastRestart = now;
+    var why = 'sessão do site expirou';
+    log('dashboard: ' + why + ' — entrando de novo');
+    if (!(d.auth && d.auth.type === 'login_form')) {
+      setError('Dashboard: a sessão do site expirou e esta TV não tem login automático configurado ' +
+        '(Dashboards → autenticação "login_form" com usuário e senha)');
+    }
+    state.currentContent = d.name + ' (entrando de novo: ' + why + ')';
+    startProxiedDashboard(d);
+  });
   function stopDashWatch() {
     clearInterval(dashWatch.timer); clearInterval(dashWatch.renew);
     dashWatch.timer = dashWatch.renew = null;
   }
+  /** Tela de login visível na página do dashboard (campo de senha na tela). */
+  function loginShown(doc) {
+    var ins = doc.querySelectorAll ? doc.querySelectorAll('input[type=password]') : [];
+    for (var i = 0; i < ins.length; i++) {
+      var r = ins[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) { return true; }
+    }
+    return false;
+  }
   function watchProxiedDashboard(d) {
+    dashWatch.loginSince = 0;
     stopDashWatch();
     dashWatch.renew = setInterval(function () {
       fetch(API + '/dashboards/' + d.id + '/session', {
@@ -735,6 +766,20 @@
           problem = null;
         } else if (/Acesso não autorizado ao dashboard/.test((doc.body && doc.body.textContent) || '')) {
           problem = 'acesso ao proxy expirou';
+        } else if (loginShown(doc)) {
+          // parado na tela de login (sessão do site venceu e não entrou de novo)
+          dashWatch.loginSince = dashWatch.loginSince || Date.now();
+          if (Date.now() - dashWatch.loginSince > 120000) {
+            if (d.auth && d.auth.type === 'login_form') {
+              problem = 'parado na tela de login';
+            } else if (Date.now() - (dashWatch.loginWarned || 0) > 600000) {
+              dashWatch.loginWarned = Date.now();
+              setError('Dashboard: o site está pedindo login e esta TV não tem login automático configurado ' +
+                '(Dashboards → autenticação "login_form" com usuário e senha)');
+            }
+          }
+        } else {
+          dashWatch.loginSince = 0;
         }
       } catch (e) {
         problem = 'a página saiu do proxy (login expirado?)';
@@ -743,6 +788,7 @@
       var now = Date.now();
       if (now - dashWatch.lastRestart < 60000) { return; }  // no máximo 1 reabertura por minuto
       dashWatch.lastRestart = now;
+      dashWatch.loginSince = 0;
       if (state.config && state.config.dashboard && state.config.dashboard.id === d.id) {
         state.currentContent = d.name + ' (reabrindo: ' + problem + ')';
         startProxiedDashboard(d);

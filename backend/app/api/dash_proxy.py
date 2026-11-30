@@ -19,11 +19,11 @@ import hmac
 import re
 import time
 from typing import Optional
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket, status
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from websockets.asyncio.client import connect as ws_connect
 from sqlalchemy.orm import Session
@@ -390,6 +390,15 @@ SHIM_JS = """(function(){
       try { window.parent.postMessage({ udsDash: 'neterr', url: String(url).slice(0, 200), why: String(why).slice(0, 160) }, location.origin); } catch (e) {}
     };
     window.__udsNetReport = report;
+    // o proxy marcou a resposta: a sessão do site venceu (ex.: portal de login). Avisa o player na hora,
+    // que reabre o dashboard e entra de novo (sem esperar os minutos do aviso de "sem dados")
+    var lastLogin = 0;
+    var loginExpired = function (url) {
+      var now = Date.now();
+      if (now - lastLogin < 60000) return;
+      lastLogin = now;
+      try { window.parent.postMessage({ udsDash: 'login', url: String(url).slice(0, 200) }, location.origin); } catch (e) {}
+    };
     var done = function (ok, url, why) { if (ok) { lastOk = Date.now(); fails = 0; } else { fails += 1; report(url, why); } };
     var good = function (st) { return st > 0 && st < 400; };
     // endereço montado pela página -> caminho no proxy (não depende do service worker, que o
@@ -410,7 +419,9 @@ SHIM_JS = """(function(){
         if (!mine(url)) return of.call(this, input, init);
         started = Date.now();
         var sent = typeof input === 'string' ? input : (input && input.url) || url;
-        return of.call(this, input, init).then(function (r) { done(good(r.status), sent, 'HTTP ' + r.status); return r; },
+        return of.call(this, input, init).then(function (r) {
+          if (r.status === 401 && r.headers && r.headers.get('X-Uds-Login')) loginExpired(sent);
+          done(good(r.status), sent, 'HTTP ' + r.status); return r; },
           function (e) { if (!(e && e.name === 'AbortError')) done(false, sent, (e && e.message) || e); throw e; });
       };
     }
@@ -426,7 +437,9 @@ SHIM_JS = """(function(){
       if (this.__udsMine) {
         started = Date.now();
         var x = this;
-        x.addEventListener('loadend', function () { done(good(x.status), x.__udsUrl, x.status ? 'HTTP ' + x.status : 'XHR sem resposta'); });
+        x.addEventListener('loadend', function () {
+          try { if (x.status === 401 && x.getResponseHeader('X-Uds-Login')) loginExpired(x.__udsUrl); } catch (e) {}
+          done(good(x.status), x.__udsUrl, x.status ? 'HTTP ' + x.status : 'XHR sem resposta'); });
       }
       return XS.apply(this, arguments);
     };
@@ -572,6 +585,35 @@ self.addEventListener('fetch', function (event) {
 """
 
 
+# ---------------------------------------------------------------- sessão do site expirada
+
+LOGIN_HEADER = "X-Uds-Login"
+
+
+def login_redirect(request: Request, up: httpx.Response, target: str, site: "Site") -> bool:
+    """Consulta de dados (fetch/XHR) que o site mandou para OUTRO site da empresa = sessão vencida.
+
+    Ex.: painel atrás do Portal NOC (nginx auth_request): sem sessão, GET /api/state responde 302 para
+    https://portal.../login. O navegador não segue esse redirecionamento numa consulta (vira "Failed
+    to fetch" e a página fica "sem conexão" até alguém reabrir). Em vez disso o proxy responde 401 com
+    o cabeçalho X-Uds-Login: a página vê um erro claro e o player reabre o dashboard (login automático).
+    Navegações (a própria página, o login do portal) nunca entram aqui.
+    """
+    if request.method not in ("GET", "HEAD") or not (300 <= up.status_code < 400) or "location" not in up.headers:
+        return False
+    dest = request.headers.get("sec-fetch-dest")
+    if dest:
+        if dest != "empty" or request.headers.get("sec-fetch-mode") == "navigate":
+            return False
+    else:  # navegador antigo (sem Sec-Fetch-*): só o que é claramente consulta de dados
+        accept = request.headers.get("accept", "")
+        if "text/html" in accept or not ("json" in accept or request.headers.get("x-requested-with")):
+            return False
+    dest_url = urlsplit(urljoin(target, up.headers["location"]))
+    here = urlsplit(target).netloc.lower()
+    return bool(dest_url.netloc) and dest_url.netloc.lower() != here and site.allowed(dest_url.netloc)
+
+
 # ---------------------------------------------------------------- rota do proxy
 
 @router.api_route("/dash/{dash_id}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
@@ -634,6 +676,12 @@ async def proxy(dash_id: int, path: str, request: Request, db: Session = Depends
         up = await client.send(req, stream=True)
     except httpx.HTTPError as e:
         return HTMLResponse(f"<h3>Não foi possível acessar o dashboard ({type(e).__name__}).</h3>", status_code=502)
+
+    if login_redirect(request, up, target, site):
+        await up.aclose()
+        log.info("dashboard %s: sessão do site expirou (%s -> login)", dash_id, tparts.path)
+        return JSONResponse({"error": "login", "detail": "A sessão do site do dashboard expirou"}, status_code=401,
+                            headers={LOGIN_HEADER: "1", "Cache-Control": "no-store", "X-Frame-Options": "SAMEORIGIN"})
 
     ctype = up.headers.get("content-type", "")
     if "text/html" not in ctype and "text/css" not in ctype:
