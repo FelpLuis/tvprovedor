@@ -62,3 +62,22 @@ def test_camera_screen_config_and_layout(client, admin):
 def test_camera_profile_without_cameras_is_idle(client, admin):
     token, _ = activate_device(admin, client, identifier="TV-C0", profile="CAMERA_PLAYER")
     assert client.get("/api/player/config", headers=dev(token)).json()["mode"] == "idle"
+
+
+def test_custom_mosaic_tiles(client, admin):
+    c1 = admin.post("/api/cameras", json=CAM).json()
+    c2 = admin.post("/api/cameras", json={**CAM, "name": "Garagem", "channel": 2}).json()
+    tiles = {"cols": 3, "rows": 3, "tiles": [[0, 0, 2, 2], [2, 0, 1, 1]]}  # 1 grande + 1 pequena
+    token, screen = activate_device(admin, client, identifier="TV-MOS", profile="CAMERA_PLAYER",
+                                    camera_ids=[c1["id"], c2["id"]], camera_layout="custom", camera_tiles=tiles)
+    assert screen["camera_tiles"] == tiles
+    cams = client.get("/api/player/config", headers=dev(token)).json()["cameras"]
+    assert cams["layout"] == "custom" and cams["slots"] == 2
+    assert cams["grid"] == {"cols": 3, "rows": 3} and cams["tiles"] == tiles["tiles"]
+    # fora da grade, sobreposto ou malformado: recusado
+    for bad in ([[2, 0, 2, 1]], [[0, 0, 2, 2], [1, 1, 1, 1]], [[0, 0, 1]], []):
+        r = admin.patch(f"/api/screens/{screen['id']}", json={"camera_tiles": {"cols": 3, "rows": 3, "tiles": bad}})
+        assert r.status_code == 422, bad
+    # voltar para grade fixa ignora os quadros guardados
+    admin.patch(f"/api/screens/{screen['id']}", json={"camera_layout": "4"})
+    assert client.get("/api/player/config", headers=dev(token)).json()["cameras"]["layout"] == "4"

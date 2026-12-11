@@ -178,6 +178,8 @@ export function buildForm(fields, values = {}) {
         return h('label', { class: 'check small' }, cb, pos >= 0 ? h('b', null, `${pos + 1}. `) : null, l);
       }) : h('span', { class: 'muted small' }, f.empty || 'Nenhuma opção'));
       draw();
+    } else if (f.type === 'custom') {
+      input = f.render(val);  // elemento com _value() que devolve o valor do campo
     } else {
       input = h('input', { id, name: f.name, type: f.type || 'text', value: val === null || val === undefined ? '' : val,
         placeholder: f.placeholder, min: f.min, max: f.max, required: f.required, autocomplete: f.autocomplete || 'off' });
@@ -201,6 +203,7 @@ export function buildForm(fields, values = {}) {
         if (def.disabled) continue;
         if (def.type === 'checkbox') out[name] = el.checked;
         else if (def.type === 'multiselect') out[name] = [...el._chosen];
+        else if (def.type === 'custom') out[name] = el._value();
         else if (def.type === 'number') out[name] = el.value === '' ? null : Number(el.value);
         else if (def.type === 'select' && def.numeric) out[name] = el.value === '' ? null : Number(el.value);
         else if (def.type === 'select' && def.nullable) out[name] = el.value === '' ? null : el.value;

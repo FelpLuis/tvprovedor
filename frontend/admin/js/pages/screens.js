@@ -36,7 +36,15 @@ function screenFields(refs, values = {}) {
       options: refs.cameras.filter((c) => c.is_active).map((c) => [c.id, `${c.name}${c.location ? ' — ' + c.location : ''}`]),
       empty: 'Nenhuma câmera cadastrada. Cadastre em Câmeras.' },
     { name: 'camera_layout', label: 'Mosaico', type: 'select', default: 'auto',
-      options: [['auto', 'Automático (pela quantidade)'], ['1', '1 câmera'], ['4', '2 × 2'], ['9', '3 × 3'], ['16', '4 × 4']] },
+      options: [['auto', 'Automático (pela quantidade)'], ['1', '1 câmera'], ['4', '2 × 2'], ['9', '3 × 3'], ['16', '4 × 4'],
+        ['custom', 'Personalizado (montar os quadros)']],
+      onchange: (v, inputs) => updateProfile(inputs.profile.el.value, inputs) },
+    { name: 'camera_tiles', label: 'Montagem do mosaico', type: 'custom', full: true,
+      render: (val) => tileEditor(val, () => {
+        const chosen = cameraInputs ? cameraInputs.camera_ids.el._chosen : [];
+        return chosen.map((id) => (refs.cameras.find((c) => c.id === id) || {}).name || `Câmera ${id}`);
+      }),
+      help: 'Arraste sobre a grade para desenhar um quadro; clique num quadro para apagá-lo. O quadro 1 mostra a 1ª câmera marcada, o 2 a 2ª, e assim por diante.' },
     { name: 'camera_cycle_seconds', label: 'Rodízio de páginas (s)', type: 'number', min: 0, max: 3600, default: 0,
       help: 'Com mais câmeras que espaços no mosaico, troca de página neste intervalo. 0 = sem rodízio.' },
     { name: 'status', label: 'Status', type: 'select', options: [['active', 'Ativa'], ['disabled', 'Desativada']] },
@@ -63,19 +71,97 @@ function screenFields(refs, values = {}) {
     const help = inputs.screen_inches.el.closest('.field').querySelector('.help');
     help.textContent = suggestResolution(Number(inputs.screen_inches.el.value)) || 'Para inventário e sugestão de resolução.';
   }
+  let cameraInputs = null;  // preenchido no 1º updateProfile: o editor lê dali os nomes das câmeras
   function updateProfile(profile, inputs) {
+    cameraInputs = inputs;
     const isMedia = profile === 'MEDIA_PLAYER';
     const isCam = profile === 'CAMERA_PLAYER';
     inputs.playlist_id.el.closest('.field').classList.toggle('hidden', !isMedia);
     inputs.dashboard_id.el.closest('.field').classList.toggle('hidden', isMedia || isCam);
     inputs.refresh_seconds.el.closest('.field').classList.toggle('hidden', isMedia || isCam);
     ['camera_ids', 'camera_layout', 'camera_cycle_seconds'].forEach((k) => inputs[k].el.closest('.field').classList.toggle('hidden', !isCam));
+    inputs.camera_tiles.el.closest('.field').classList.toggle('hidden', !isCam || inputs.camera_layout.el.value !== 'custom');
+    inputs.camera_tiles.el._redraw();
     const sel = inputs.dashboard_id.el;
     const cur = sel.value;
     clear(sel, dashOpts(profile).map(([v, l]) => h('option', { value: v === null ? '' : v }, l)));
     sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
   }
   return { fields, updateProfile, updateDisplay };
+}
+
+/** Editor do mosaico personalizado: grade cols × rows onde se desenham quadros [x, y, w, h]. */
+function tileEditor(val, cameraNames) {
+  const st = { cols: (val && val.cols) || 4, rows: (val && val.rows) || 4, tiles: val ? val.tiles.map((t) => [...t]) : [] };
+  let drag = null;  // { x0, y0, x1, y1 } enquanto arrasta
+  const num = (v, set) => {
+    const el = h('input', { type: 'number', min: 1, max: 12, value: v, style: 'width:64px' });
+    el.addEventListener('change', () => { set(Math.min(12, Math.max(1, Number(el.value) || 1))); fitTiles(); draw(); });
+    return el;
+  };
+  const colsIn = num(st.cols, (n) => { st.cols = n; });
+  const rowsIn = num(st.rows, (n) => { st.rows = n; });
+  const preset = (label, fn) => btn(label, () => { fn(); colsIn.value = st.cols; rowsIn.value = st.rows; draw(); }, { cls: 'sm' });
+  const board = h('div', { style: 'position:relative; display:grid; aspect-ratio:16/9; width:100%; max-width:640px; gap:2px; '
+    + 'background:var(--border); border:2px solid var(--border); border-radius:8px; touch-action:none; user-select:none; cursor:crosshair' });
+  const wrap = h('div', { style: 'display:flex; flex-direction:column; gap:8px' },
+    h('div', { style: 'display:flex; flex-wrap:wrap; gap:8px; align-items:center' },
+      h('span', { class: 'small' }, 'Colunas'), colsIn, h('span', { class: 'small' }, 'Linhas'), rowsIn,
+      preset('Grade igual', () => { st.tiles = []; for (let y = 0; y < st.rows; y++) for (let x = 0; x < st.cols; x++) st.tiles.push([x, y, 1, 1]); }),
+      preset('1 grande + 5', () => { st.cols = 3; st.rows = 3; st.tiles = [[0, 0, 2, 2], [2, 0, 1, 1], [2, 1, 1, 1], [0, 2, 1, 1], [1, 2, 1, 1], [2, 2, 1, 1]]; }),
+      preset('1 grande + 7', () => { st.cols = 4; st.rows = 4; st.tiles = [[0, 0, 3, 3], [3, 0, 1, 1], [3, 1, 1, 1], [3, 2, 1, 1], [0, 3, 1, 1], [1, 3, 1, 1], [2, 3, 1, 1], [3, 3, 1, 1]]; }),
+      preset('Limpar', () => { st.tiles = []; })),
+    board);
+  const fitTiles = () => { st.tiles = st.tiles.filter(([x, y, w, hh]) => x + w <= st.cols && y + hh <= st.rows); };
+  const cellAt = (e) => {
+    const r = board.getBoundingClientRect();
+    return [Math.min(st.cols - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * st.cols))),
+      Math.min(st.rows - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * st.rows)))];
+  };
+  const rect = (d) => [Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0) + 1, Math.abs(d.y1 - d.y0) + 1];
+  const overlaps = ([x, y, w, hh]) => st.tiles.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + hh);
+  const area = ([x, y, w, hh]) => `grid-column:${x + 1} / span ${w}; grid-row:${y + 1} / span ${hh}`;
+  board.addEventListener('pointerdown', (e) => {
+    const tile = e.target.closest('[data-tile]');
+    if (tile) { st.tiles.splice(Number(tile.dataset.tile), 1); draw(); return; }
+    const [x, y] = cellAt(e);
+    drag = { x0: x, y0: y, x1: x, y1: y };
+    board.setPointerCapture(e.pointerId);
+    draw();
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const [x, y] = cellAt(e);
+    if (x !== drag.x1 || y !== drag.y1) { drag.x1 = x; drag.y1 = y; draw(); }
+  });
+  board.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const r = rect(drag);
+    drag = null;
+    if (overlaps(r)) toast('Esse quadro passa por cima de outro. Apague o outro antes (clique nele).', 'error');
+    else if (st.tiles.length >= 16) toast('Máximo de 16 quadros.', 'error');
+    else st.tiles.push(r);
+    draw();
+  });
+  function draw() {
+    board.style.gridTemplateColumns = `repeat(${st.cols}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${st.rows}, 1fr)`;
+    const names = cameraNames();
+    const cells = [];
+    for (let y = 0; y < st.rows; y++) for (let x = 0; x < st.cols; x++) {
+      cells.push(h('div', { style: `${area([x, y, 1, 1])}; background:var(--bg)` }));
+    }
+    const tiles = st.tiles.map((t, i) => h('div', { 'data-tile': i, title: 'Clique para apagar',
+      style: `${area(t)}; z-index:1; background:var(--bg-elev-2); border:2px solid var(--primary); border-radius:4px; `
+        + 'display:flex; align-items:center; justify-content:center; text-align:center; padding:4px; overflow:hidden; cursor:pointer; font-size:12px' },
+      h('span', null, h('b', null, `${i + 1}`), h('br'), names[i] || h('span', { class: 'muted' }, 'sem câmera'))));
+    const sel = drag ? [h('div', { style: `${area(rect(drag))}; z-index:2; pointer-events:none; border:2px dashed var(--accent); background:rgba(255,255,255,.12)` })] : [];
+    clear(board, [...cells, ...tiles, ...sel]);
+  }
+  wrap._value = () => (st.tiles.length ? { cols: st.cols, rows: st.rows, tiles: st.tiles } : null);
+  wrap._redraw = draw;
+  draw();
+  return wrap;
 }
 
 /** Converte o valor salvo ("auto" | "LxA") nos campos do formulário. */
@@ -105,6 +191,8 @@ function cleanScreenValues(v) {
   if (out.profile === 'CAMERA_PLAYER') { out.dashboard_id = null; out.refresh_seconds = null; }
   if (out.camera_cycle_seconds === null || out.camera_cycle_seconds === undefined) out.camera_cycle_seconds = 0;
   if (!out.camera_layout) out.camera_layout = 'auto';
+  if (out.camera_layout === 'custom' && !out.camera_tiles) throw new Error('Desenhe ao menos um quadro no mosaico personalizado.');
+  if (out.camera_layout !== 'custom') delete out.camera_tiles;  // mantém a montagem guardada para depois
   if (!Array.isArray(out.camera_ids)) out.camera_ids = [];
   return out;
 }
@@ -125,6 +213,7 @@ export async function openScreenForm(screen, onDone) {
   });
   updateProfile(values.profile, m.form.inputs);
   updateDisplay(m.form.inputs);
+  m.form.inputs.camera_ids.el.addEventListener('change', () => m.form.inputs.camera_tiles.el._redraw());
 }
 
 export async function openActivation(onDone) {

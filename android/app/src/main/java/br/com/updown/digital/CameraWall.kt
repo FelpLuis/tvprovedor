@@ -61,6 +61,11 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
     private var rotation = 0
     private var marginPct = 0
     private var lastConfig = ""
+    // mosaico personalizado: quadros [x, y, w, h] numa grade gridCols × gridRows (vazio = grade fixa)
+    private var tiles = listOf<IntArray>()
+    private var gridCols = 1
+    private var gridRows = 1
+    private var tileViews = listOf<FrameLayout>()
 
     val isShowing get() = root != null
 
@@ -74,6 +79,14 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
             Cam(o.optInt("id"), o.optString("name"), o.optString("url"))
         }.filter { it.url.startsWith("rtsp://") }
         slots = cfg.optInt("slots", 4).coerceIn(1, 16)
+        val grid = cfg.optJSONObject("grid")
+        val tl = cfg.optJSONArray("tiles")
+        tiles = if (cfg.optString("layout") == "custom" && grid != null && tl != null) {
+            gridCols = grid.optInt("cols", 1).coerceIn(1, 12)
+            gridRows = grid.optInt("rows", 1).coerceIn(1, 12)
+            (0 until minOf(tl.length(), 16)).map { i -> tl.getJSONArray(i).let { a -> IntArray(4) { a.optInt(it) } } }
+        } else emptyList()
+        if (tiles.isNotEmpty()) slots = tiles.size
         cycleMs = cfg.optLong("cycle_seconds", 0L) * 1000
         rotation = cfg.optInt("rotation", 0)
         marginPct = cfg.optInt("safe_margin_percent", 0).coerceIn(0, 10)
@@ -132,6 +145,23 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
             inner.layoutParams = lp
         }
         inner.rotation = rotation.toFloat()
+        placeTiles(lw, lh)
+    }
+
+    /** Posiciona os quadros do mosaico personalizado no tamanho atual do palco. */
+    private fun placeTiles(w: Int, h: Int) {
+        tileViews.forEachIndexed { i, v ->
+            val (x, y, tw, th) = tiles[i].toList()
+            val left = x * w / gridCols
+            val top = y * h / gridRows
+            val lp = v.layoutParams as FrameLayout.LayoutParams
+            val nw = (x + tw) * w / gridCols - left
+            val nh = (y + th) * h / gridRows - top
+            if (lp.leftMargin != left || lp.topMargin != top || lp.width != nw || lp.height != nh) {
+                lp.leftMargin = left; lp.topMargin = top; lp.width = nw; lp.height = nh
+                v.layoutParams = lp
+            }
+        }
     }
 
     private fun renderPage() {
@@ -140,6 +170,18 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         releaseCells()
         inner.removeAllViews()
         val pageCams = cams.drop(page * slots).take(slots)
+        tileViews = emptyList()
+        if (tiles.isNotEmpty()) {
+            tileViews = tiles.mapIndexed { i, t ->
+                val cellView = FrameLayout(activity).apply { setBackgroundColor(Color.rgb(10, 4, 40)); setPadding(2, 2, 2, 2) }
+                inner.addView(cellView, FrameLayout.LayoutParams(0, 0))
+                pageCams.getOrNull(i)?.let { cells.add(buildCell(it, cellView, maxOf(1, gridCols / t[2]))) }
+                cellView
+            }
+            layoutRotor()
+            scheduleCycle()
+            return
+        }
         val cols = ceil(sqrt(slots.toDouble())).toInt()
         val rows = ceil(slots / cols.toDouble()).toInt()
         val grid = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -156,6 +198,10 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
             }
         }
         layoutRotor()
+        scheduleCycle()
+    }
+
+    private fun scheduleCycle() {
         if (cycleMs > 0 && pageCount() > 1) {
             handler.postDelayed({ page = (page + 1) % pageCount(); renderPage() }, cycleMs)
         }

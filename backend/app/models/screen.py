@@ -66,7 +66,9 @@ class Screen(Base):
 
     # CFTV (perfil CAMERA_PLAYER)
     camera_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)  # ordem de exibição
-    camera_layout: Mapped[str] = mapped_column(String(8), default="auto", server_default="auto")  # auto|1|4|9|16
+    camera_layout: Mapped[str] = mapped_column(String(8), default="auto", server_default="auto")  # auto|1|4|9|16|custom
+    # mosaico personalizado: {"cols": 4, "rows": 4, "tiles": [[x, y, w, h], ...]} em células da grade
+    camera_tiles: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     camera_cycle_seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # rodízio de páginas
 
     # Autenticação do dispositivo (hash do token, nunca o token em si)

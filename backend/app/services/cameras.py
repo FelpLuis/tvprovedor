@@ -40,6 +40,11 @@ def cameras_payload(db: Session, screen: Screen) -> Optional[Dict[str, Any]]:
     items = [{"id": c.id, "name": c.name, "url": rtsp_url(c)} for c in (found.get(i) for i in ids) if c]
     if not items:
         return None
+    tiles = (screen.camera_tiles or {}).get("tiles")
+    if screen.camera_layout == "custom" and tiles:
+        return {"layout": "custom", "slots": len(tiles), "cycle_seconds": screen.camera_cycle_seconds or 0,
+                "grid": {"cols": screen.camera_tiles["cols"], "rows": screen.camera_tiles["rows"]}, "tiles": tiles,
+                "items": items}
     layout = screen.camera_layout if screen.camera_layout in LAYOUT_SLOTS else auto_layout(len(items))
     return {"layout": layout, "slots": LAYOUT_SLOTS[layout], "cycle_seconds": screen.camera_cycle_seconds or 0,
             "items": items}
