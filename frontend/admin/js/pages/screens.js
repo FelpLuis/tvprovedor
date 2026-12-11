@@ -40,11 +40,12 @@ function screenFields(refs, values = {}) {
         ['custom', 'Personalizado (montar os quadros)']],
       onchange: (v, inputs) => updateProfile(inputs.profile.el.value, inputs) },
     { name: 'camera_tiles', label: 'Montagem do mosaico', type: 'custom', full: true,
-      render: (val) => tileEditor(val, () => {
-        const chosen = cameraInputs ? cameraInputs.camera_ids.el._chosen : [];
-        return chosen.map((id) => (refs.cameras.find((c) => c.id === id) || {}).name || `Câmera ${id}`);
+      render: (val) => tileEditor(val, {
+        all: refs.cameras.filter((c) => c.is_active),
+        chosen: () => (cameraInputs ? cameraInputs.camera_ids.el._chosen : []),
+        changed: () => cameraInputs && cameraInputs.camera_ids.el._draw(),
       }),
-      help: 'Arraste sobre a grade para desenhar um quadro; clique num quadro para apagá-lo. O quadro 1 mostra a 1ª câmera marcada, o 2 a 2ª, e assim por diante.' },
+      help: 'Arraste sobre a grade para desenhar um quadro e escolha a câmera de cada quadro na lista dentro dele. O × apaga o quadro.' },
     { name: 'camera_cycle_seconds', label: 'Rodízio de páginas (s)', type: 'number', min: 0, max: 3600, default: 0,
       help: 'Com mais câmeras que espaços no mosaico, troca de página neste intervalo. 0 = sem rodízio.' },
     { name: 'status', label: 'Status', type: 'select', options: [['active', 'Ativa'], ['disabled', 'Desativada']] },
@@ -91,7 +92,7 @@ function screenFields(refs, values = {}) {
 }
 
 /** Editor do mosaico personalizado: grade cols × rows onde se desenham quadros [x, y, w, h]. */
-function tileEditor(val, cameraNames) {
+function tileEditor(val, cams) {
   const st = { cols: (val && val.cols) || 4, rows: (val && val.rows) || 4, tiles: val ? val.tiles.map((t) => [...t]) : [] };
   let drag = null;  // { x0, y0, x1, y1 } enquanto arrasta
   const num = (v, set) => {
@@ -123,8 +124,9 @@ function tileEditor(val, cameraNames) {
   const overlaps = ([x, y, w, hh]) => st.tiles.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + hh);
   const area = ([x, y, w, hh]) => `grid-column:${x + 1} / span ${w}; grid-row:${y + 1} / span ${hh}`;
   board.addEventListener('pointerdown', (e) => {
-    const tile = e.target.closest('[data-tile]');
-    if (tile) { st.tiles.splice(Number(tile.dataset.tile), 1); draw(); return; }
+    const del = e.target.closest('[data-del]');
+    if (del) { st.tiles.splice(Number(del.dataset.del), 1); draw(); return; }
+    if (e.target.closest('[data-tile]')) return;  // dentro do quadro: só a lista de câmeras
     const [x, y] = cellAt(e);
     drag = { x0: x, y0: y, x1: x, y1: y };
     board.setPointerCapture(e.pointerId);
@@ -147,15 +149,35 @@ function tileEditor(val, cameraNames) {
   function draw() {
     board.style.gridTemplateColumns = `repeat(${st.cols}, 1fr)`;
     board.style.gridTemplateRows = `repeat(${st.rows}, 1fr)`;
-    const names = cameraNames();
+    const chosen = cams.chosen();
+    // quadro i mostra chosen[i]: escolher a câmera troca as posições na lista de câmeras marcadas
+    const pick = (i, id) => {
+      const j = chosen.indexOf(id);
+      if (j >= 0) [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+      else if (i < chosen.length) chosen[i] = id;
+      else chosen.push(id);  // quadro vazio: a câmera entra no fim da lista
+      cams.changed();
+      draw();
+    };
+    const camSelect = (i) => {
+      const opts = cams.all.filter((c) => i < chosen.length || !chosen.includes(c.id));
+      const sel = h('select', { style: 'max-width:100%; font-size:12px; padding:2px 4px' },
+        i < chosen.length ? null : h('option', { value: '' }, '— escolher —'),
+        opts.map((c) => h('option', { value: c.id }, c.name)));
+      sel.value = i < chosen.length ? String(chosen[i]) : '';
+      sel.addEventListener('change', () => sel.value && pick(i, Number(sel.value)));
+      return sel;
+    };
     const cells = [];
     for (let y = 0; y < st.rows; y++) for (let x = 0; x < st.cols; x++) {
       cells.push(h('div', { style: `${area([x, y, 1, 1])}; background:var(--bg)` }));
     }
-    const tiles = st.tiles.map((t, i) => h('div', { 'data-tile': i, title: 'Clique para apagar',
-      style: `${area(t)}; z-index:1; background:var(--bg-elev-2); border:2px solid var(--primary); border-radius:4px; `
-        + 'display:flex; align-items:center; justify-content:center; text-align:center; padding:4px; overflow:hidden; cursor:pointer; font-size:12px' },
-      h('span', null, h('b', null, `${i + 1}`), h('br'), names[i] || h('span', { class: 'muted' }, 'sem câmera'))));
+    const tiles = st.tiles.map((t, i) => h('div', { 'data-tile': i,
+      style: `${area(t)}; z-index:1; position:relative; background:var(--bg-elev-2); border:2px solid var(--primary); border-radius:4px; `
+        + 'display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; padding:4px; overflow:hidden; cursor:default; font-size:12px' },
+      h('b', null, `${i + 1}`), camSelect(i),
+      h('button', { type: 'button', 'data-del': i, title: 'Apagar quadro', 'aria-label': `Apagar quadro ${i + 1}`,
+        style: 'position:absolute; top:2px; right:4px; background:none; border:0; color:var(--text-muted); cursor:pointer; font-size:16px; line-height:1' }, '×')));
     const sel = drag ? [h('div', { style: `${area(rect(drag))}; z-index:2; pointer-events:none; border:2px dashed var(--accent); background:rgba(255,255,255,.12)` })] : [];
     clear(board, [...cells, ...tiles, ...sel]);
   }
