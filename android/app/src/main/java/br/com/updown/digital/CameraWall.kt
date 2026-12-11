@@ -25,7 +25,7 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.ceil
-import kotlin.math.min
+import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
@@ -173,7 +173,7 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         tileViews = emptyList()
         if (tiles.isNotEmpty()) {
             tileViews = tiles.mapIndexed { i, t ->
-                val cellView = FrameLayout(activity).apply { setBackgroundColor(Color.rgb(10, 4, 40)); setPadding(2, 2, 2, 2) }
+                val cellView = FrameLayout(activity).apply { setBackgroundColor(Color.rgb(10, 4, 40)); setPadding(1, 1, 1, 1) }
                 inner.addView(cellView, FrameLayout.LayoutParams(0, 0))
                 pageCams.getOrNull(i)?.let { cells.add(buildCell(it, cellView, maxOf(1, gridCols / t[2]))) }
                 cellView
@@ -191,7 +191,7 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
             val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
             grid.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             for (col in 0 until cols) {
-                val cellView = FrameLayout(activity).apply { setBackgroundColor(Color.rgb(10, 4, 40)); setPadding(2, 2, 2, 2) }
+                val cellView = FrameLayout(activity).apply { setBackgroundColor(Color.rgb(10, 4, 40)); setPadding(1, 1, 1, 1) }
                 line.addView(cellView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
                 val cam = pageCams.getOrNull(idx++) ?: continue
                 cells.add(buildCell(cam, cellView, cols))
@@ -303,14 +303,14 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         handler.postDelayed({ if (cells.contains(cell)) start(cell) }, 5_000)
     }
 
-    /** Mantém a proporção do vídeo dentro do quadro (sem distorcer). */
+    /** Preenche o quadro mantendo a proporção do vídeo (sem distorcer; as bordas que sobram são cortadas). */
     private fun fitVideo(cell: Cell) {
         val vw = cell.videoW.toFloat()
         val vh = cell.videoH.toFloat()
         val w = cell.texture.width.toFloat()
         val h = cell.texture.height.toFloat()
         if (vw <= 0 || vh <= 0 || w <= 0 || h <= 0) return
-        val scale = min(w / vw, h / vh)
+        val scale = max(w / vw, h / vh)  // preenche o quadro (corta as sobras) em vez de deixar faixas vazias
         val m = Matrix()
         m.setScale(vw * scale / w, vh * scale / h, w / 2, h / 2)
         cell.texture.setTransform(m)
