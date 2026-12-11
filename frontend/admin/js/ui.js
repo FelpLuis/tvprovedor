@@ -178,6 +178,7 @@ export function buildForm(fields, values = {}) {
         return h('label', { class: 'check small' }, cb, pos >= 0 ? h('b', null, `${pos + 1}. `) : null, l);
       }) : h('span', { class: 'muted small' }, f.empty || 'Nenhuma opção'));
       draw();
+      input._draw = draw;
     } else if (f.type === 'custom') {
       input = f.render(val);  // elemento com _value() que devolve o valor do campo
     } else {

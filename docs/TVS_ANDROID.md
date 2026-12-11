@@ -206,8 +206,8 @@ O gerenciador não precisa acessar as câmeras.
    desejada), escolha o **mosaico** (1, 2×2, 3×3, 4×4 ou automático) e, se houver mais câmeras que
    espaços, o **rodízio** de páginas em segundos. Em **Mosaico → Personalizado** você monta os quadros: escolha
    colunas e linhas, arraste sobre a grade para desenhar cada quadro (de qualquer tamanho) ou parta de um modelo
-   ("1 grande + 5", "1 grande + 7"); clique num quadro para apagá-lo. O quadro 1 mostra a 1ª câmera marcada, o 2
-   a 2ª, e assim por diante (requer o app 1.8.0). Orientação retrato, margem de segurança, energia e
+   ("1 grande + 5", "Central + 4 cantos"…); escolha a câmera de cada quadro na lista dentro dele e use o × para
+   apagar um quadro (requer o app 1.8.0). Orientação retrato, margem de segurança, energia e
    horário de funcionamento valem também para as TVs de CFTV.
 3. Em **TVs → detalhes**, a linha **CFTV** mostra o que a TV informa, ex.: `3/4 ao vivo ·
    Portaria: falha (usuário/senha)`. Câmeras com falha reconectam sozinhas a cada 5 segundos.
