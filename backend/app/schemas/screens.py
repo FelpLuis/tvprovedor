@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.enums import CommandType, Orientation, ScreenProfile, ScreenStatus
 from app.schemas.common import IdName, ORMModel
@@ -14,6 +14,28 @@ RESOLUTION_PATTERN = r"^(auto|[0-9]{3,4}x[0-9]{3,4})$"
 def _empty_layout(v):
     """Formulários podem enviar o mosaico vazio: trata como automático."""
     return "auto" if v in ("", None) else v
+
+
+class CameraTiles(BaseModel):
+    """Mosaico personalizado: quadros [x, y, largura, altura] numa grade cols × rows (o quadro N mostra a câmera N)."""
+    cols: int = Field(ge=1, le=12)
+    rows: int = Field(ge=1, le=12)
+    tiles: List[List[int]] = Field(min_length=1, max_length=16)
+
+    @model_validator(mode="after")
+    def _fit(self):
+        used = set()
+        for t in self.tiles:
+            if len(t) != 4:
+                raise ValueError("cada quadro é [x, y, largura, altura]")
+            x, y, w, hh = t
+            if x < 0 or y < 0 or w < 1 or hh < 1 or x + w > self.cols or y + hh > self.rows:
+                raise ValueError("quadro fora da grade")
+            cells = {(cx, cy) for cx in range(x, x + w) for cy in range(y, y + hh)}
+            if cells & used:
+                raise ValueError("quadros sobrepostos")
+            used |= cells
+        return self
 
 
 def _check_resolution(v: Optional[str]) -> Optional[str]:
@@ -107,7 +129,8 @@ class ScreenBase(BaseModel):
     safe_margin_percent: int = Field(default=0, ge=0, le=10)
     fullscreen: bool = True
     camera_ids: List[int] = Field(default_factory=list, max_length=64)
-    camera_layout: str = Field(default="auto", pattern=r"^(auto|1|4|9|16)$")
+    camera_layout: str = Field(default="auto", pattern=r"^(auto|1|4|9|16|custom)$")
+    camera_tiles: Optional[CameraTiles] = None
     camera_cycle_seconds: int = Field(default=0, ge=0, le=3600)
 
     _layout = field_validator("camera_layout", mode="before")(_empty_layout)
@@ -136,7 +159,8 @@ class ScreenUpdate(BaseModel):
     safe_margin_percent: Optional[int] = Field(default=None, ge=0, le=10)
     fullscreen: Optional[bool] = None
     camera_ids: Optional[List[int]] = Field(default=None, max_length=64)
-    camera_layout: Optional[str] = Field(default=None, pattern=r"^(auto|1|4|9|16)$")
+    camera_layout: Optional[str] = Field(default=None, pattern=r"^(auto|1|4|9|16|custom)$")
+    camera_tiles: Optional[CameraTiles] = None
     camera_cycle_seconds: Optional[int] = Field(default=None, ge=0, le=3600)
 
     _layout = field_validator("camera_layout", mode="before")(_empty_layout)
@@ -170,6 +194,7 @@ class ScreenOut(ORMModel):
     volume: Optional[int]
     camera_ids: Optional[List[int]]
     camera_layout: str
+    camera_tiles: Optional[Dict[str, Any]] = None
     camera_cycle_seconds: int
     power: Optional[Dict[str, Any]] = None
     display_info: Optional[Dict[str, Any]]
