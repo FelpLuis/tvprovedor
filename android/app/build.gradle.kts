@@ -9,14 +9,14 @@ val playerUrl: String = (project.findProperty("playerUrl") as String?) ?: "https
 
 android {
     namespace = "br.com.updown.digital"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "br.com.updown.digital"
         minSdk = 21          // Android 5.0: cobre TVs e TV boxes antigas
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.6.2"
+        versionCode = 10
+        versionName = "1.7.0"
         buildConfigField("String", "PLAYER_URL", "\"$playerUrl\"")
     }
 
@@ -61,8 +61,8 @@ android {
 
 dependencies {
     // CFTV: reprodução RTSP das câmeras/NVR Intelbras direto da rede local
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-rtsp:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-exoplayer-rtsp:1.8.0")
 }
 
 // Publica o APK para o servidor: frontend/app/updown-digital.apk + version.json
