@@ -211,7 +211,8 @@ O gerenciador não precisa acessar as câmeras.
 
 Dicas para a qualidade: no NVR, configure o substream em H.264, 704×480 ou 1280×720, 10–15 fps e
 512–1024 kbps. Em um mosaico 3×3 com substream, a rede local precisa de ~5–10 Mbps por TV; prefira
-cabo. Se a TV mostrar "codec não suportado", mude a câmera de H.265 para H.264.
+cabo. H.264 e H.265 funcionam (H.265 a partir do app 1.7.0). Se a TV mostrar "codec não suportado"
+ou "missing sprop-vps", mude a câmera para H.264.
 
 ## Ligar, desligar e volume
 
