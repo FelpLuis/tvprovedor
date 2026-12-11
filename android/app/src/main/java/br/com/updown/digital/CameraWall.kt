@@ -19,6 +19,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import org.json.JSONArray
@@ -190,7 +191,9 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(500, 2_000, 250, 500)  // baixa latência para imagem ao vivo
             .build()
-        val player = ExoPlayer.Builder(activity).setLoadControl(loadControl).build()
+        // TVs têm poucos decodificadores de hardware (ex.: 2 de H.265); sem vaga, usa o de software
+        val renderers = DefaultRenderersFactory(activity).setEnableDecoderFallback(true)
+        val player = ExoPlayer.Builder(activity, renderers).setLoadControl(loadControl).build()
         player.volume = 0f
         player.setVideoTextureView(cell.texture)
         val source = RtspMediaSource.Factory()
