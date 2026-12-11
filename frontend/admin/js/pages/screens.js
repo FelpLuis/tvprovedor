@@ -110,6 +110,7 @@ function tileEditor(val, cameraNames) {
       preset('Grade igual', () => { st.tiles = []; for (let y = 0; y < st.rows; y++) for (let x = 0; x < st.cols; x++) st.tiles.push([x, y, 1, 1]); }),
       preset('1 grande + 5', () => { st.cols = 3; st.rows = 3; st.tiles = [[0, 0, 2, 2], [2, 0, 1, 1], [2, 1, 1, 1], [0, 2, 1, 1], [1, 2, 1, 1], [2, 2, 1, 1]]; }),
       preset('1 grande + 7', () => { st.cols = 4; st.rows = 4; st.tiles = [[0, 0, 3, 3], [3, 0, 1, 1], [3, 1, 1, 1], [3, 2, 1, 1], [0, 3, 1, 1], [1, 3, 1, 1], [2, 3, 1, 1], [3, 3, 1, 1]]; }),
+      preset('Central + 4 cantos', () => { st.cols = 4; st.rows = 2; st.tiles = [[1, 0, 2, 2], [0, 0, 1, 1], [3, 0, 1, 1], [0, 1, 1, 1], [3, 1, 1, 1]]; }),
       preset('Limpar', () => { st.tiles = []; })),
     board);
   const fitTiles = () => { st.tiles = st.tiles.filter(([x, y, w, hh]) => x + w <= st.cols && y + hh <= st.rows); };
