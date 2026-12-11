@@ -46,6 +46,7 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         var error: String? = null
         var videoW = 0
         var videoH = 0
+        var tcp = true  // alterna TCP/UDP a cada falha: algumas câmeras só entregam vídeo por um dos dois
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -193,7 +194,7 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         player.volume = 0f
         player.setVideoTextureView(cell.texture)
         val source = RtspMediaSource.Factory()
-            .setForceUseRtpTcp(true)   // mais estável em Wi-Fi e através de roteadores
+            .setForceUseRtpTcp(cell.tcp)
             .setTimeoutMs(10_000)
             .createMediaSource(MediaItem.fromUri(Uri.parse(cell.cam.url)))
         player.setMediaSource(source)
@@ -202,7 +203,7 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
                 if (state == Player.STATE_READY) {
                     cell.state = "ao vivo"; cell.error = null; cell.status.visibility = View.GONE
                 } else if (state == Player.STATE_BUFFERING && cell.state != "ao vivo") {
-                    cell.status.text = "Conectando…"; cell.status.visibility = View.VISIBLE
+                    cell.status.text = "Conectando… (${if (cell.tcp) "TCP" else "UDP"})"; cell.status.visibility = View.VISIBLE
                 } else if (state == Player.STATE_ENDED) {
                     retry(cell, "transmissão encerrada")
                 }
@@ -235,9 +236,17 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
         player.prepare()
         cell.player = player
         cell.state = "conectando"
+        // conectou mas não chega imagem: sem isto ficaria em "Conectando…" para sempre
+        handler.postDelayed({
+            if (cells.contains(cell) && cell.player === player && cell.state != "ao vivo")
+                retry(cell, "sem imagem em 20 s (${if (cell.tcp) "TCP" else "UDP"})")
+        }, 20_000)
     }
 
     private fun retry(cell: Cell, reason: String) {
+        cell.player?.release()  // solta o player antigo: não dispara mais eventos nem um 2º retry
+        cell.player = null
+        cell.tcp = !cell.tcp
         cell.state = "falha"
         cell.error = reason
         cell.status.text = "${cell.cam.name}: $reason\nTentando novamente…"
