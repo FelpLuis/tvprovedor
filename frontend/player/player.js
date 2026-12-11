@@ -872,6 +872,7 @@
       var d = displaySettings();
       var payload = {
         layout: cams.layout, slots: cams.slots, cycle_seconds: cams.cycle_seconds, items: cams.items,
+        grid: cams.grid, tiles: cams.tiles,
         rotation: d.rotation || 0, safe_margin_percent: d.safe_margin_percent || 0
       };
       show('stage');
