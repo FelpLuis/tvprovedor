@@ -209,13 +209,18 @@ class CameraWall(private val activity: MainActivity, private val parent: FrameLa
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // o motivo real do RTSP (ex.: "DESCRIBE 401") vem na causa, não em error.message
+                val detail = generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
                 val msg = when {
-                    error.message?.contains("401") == true -> "usuário/senha"
+                    Regex("""\b(401|403)\b""").containsMatchIn(detail) -> "usuário/senha"
+                    Regex("""\b404\b""").containsMatchIn(detail) -> "caminho/canal inexistente"
+                    detail.contains("No playable track", true) -> "codec não suportado"
                     error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                         error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "sem resposta"
                     error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                         error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "codec não suportado"
-                    else -> error.errorCodeName.removePrefix("ERROR_CODE_").lowercase()
+                    else -> error.errorCodeName.removePrefix("ERROR_CODE_").lowercase() +
+                        (error.cause?.message?.let { ": " + it.take(80) } ?: "")
                 }
                 retry(cell, msg)
             }
