@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>TV · UPDOWN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="monograma.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="bi.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="brand" src="logo-updown.png" alt="UPDOWN">
+    <div class="htitle"><small>Dashboard · Operação</small><h1 id="titulo"></h1></div>
+    <div class="spacer"></div>
+    <div class="pill ciano" id="mes"></div>
+    <div class="pill ok" id="status"><i></i><span id="statusTxt">Ao vivo</span></div>
+    <div class="clock"><div class="t" id="hora"></div><div class="d" id="upd">conectando…</div></div>
+  </header>
+  <section class="panel">
+    <div class="ptitle"><h2>Indicadores do mês</h2><span class="count" id="periodo"></span></div>
+    <div id="grade"></div>
+  </section>
+</div>
+<script src="tv.js"></script>
+</body>
+</html>

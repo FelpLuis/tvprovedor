@@ -1,0 +1,15 @@
+# UpDown BI (telas das TVs da operação) servido pelo UpDown Digital em /bi.
+# Adicione ao Caddyfile JÁ EXISTENTE, como o bloco do tv.updown.com.br (veja docs/UPDOWN_BI.md).
+
+bi.updown.com.br {
+	encode zstd gzip
+
+	# bi.updown.com.br/tv.html -> app /bi/tv.html (só as telas do BI ficam expostas neste domínio)
+	rewrite * /bi{uri}
+	reverse_proxy 127.0.0.1:8095
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

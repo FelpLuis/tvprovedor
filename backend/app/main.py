@@ -30,6 +30,13 @@ PLAYER_CSP = (
     "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
 )
 
+# telas do UpDown BI (frontend/bi): leem as planilhas do Google e usam a fonte Inter do Google Fonts
+BI_CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://docs.google.com; "
+    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+)
+
 
 class SecurityHeaders(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -52,6 +59,9 @@ class SecurityHeaders(BaseHTTPMiddleware):
             response.headers.setdefault("Cache-Control", "no-store")
         elif path.startswith("/player"):
             response.headers.setdefault("Content-Security-Policy", PLAYER_CSP)
+        elif path.startswith("/bi"):
+            # pode ser exibido dentro do player (mesma origem)
+            response.headers.setdefault("Content-Security-Policy", BI_CSP)
         elif not path.startswith(("/docs", "/redoc", "/openapi.json")):
             response.headers.setdefault("Content-Security-Policy", ADMIN_CSP)
             response.headers.setdefault("X-Frame-Options", "DENY")
@@ -105,6 +115,13 @@ def create_app() -> FastAPI:
         return RedirectResponse("/player/")
 
     app.mount("/player", StaticFiles(directory=frontend / "player", html=True), name="player")
+
+    @app.get("/bi", include_in_schema=False)
+    def bi_redirect():
+        return RedirectResponse("/bi/")
+
+    # dashboards próprios (TV Analistas + CS, Cobrança, Liderança); bi.updown.com.br aponta para cá
+    app.mount("/bi", StaticFiles(directory=frontend / "bi", html=True), name="bi")
     # APK do app Android TV, baixado pelo instalador/TV (não contém segredos)
     mimetypes.add_type("application/vnd.android.package-archive", ".apk")
     @app.get("/apk", include_in_schema=False)
