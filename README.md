@@ -106,6 +106,7 @@ backend/
 frontend/
   admin/               painel (HTML/CSS/JS, sem build)
   player/              PWA: player.js, media-cache.js, dashboard.js, sw.js
+  bi/                  UpDown BI: telas das TVs da operação (bi.updown.com.br), leem planilhas do Google
   player/brand/        logotipos e favicon oficiais da UpDown Internet (usados também pelo painel)
   app/                 APK do app Android TV servido em /app/updown-digital.apk
 android/               app Android TV (Kotlin): URL única, tela cheia, início automático, quiosque
@@ -122,5 +123,6 @@ docs/                  instalação, arquitetura, API, TVs Android, relatório e
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md): componentes, modelo de dados, fluxos e decisões.
 - [docs/API.md](docs/API.md): endpoints.
 - [docs/TVS_ANDROID.md](docs/TVS_ANDROID.md): como configurar cada TV.
+- [docs/UPDOWN_BI.md](docs/UPDOWN_BI.md): telas da operação (Analistas + CS, Cobrança, Liderança) em bi.updown.com.br.
 - [docs/RELATORIO.md](docs/RELATORIO.md): o que foi entregue, testes, pendências e riscos.
 - [docs/PLANO_DE_ACAO.md](docs/PLANO_DE_ACAO.md): especificação original do projeto.
