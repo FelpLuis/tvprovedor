@@ -35,6 +35,9 @@
            border-radius:calc(1.2*var(--u)); padding:calc(1.4*var(--u)); min-height:0; display:flex; flex-direction:column; }
   .ptitle { display:flex; align-items:center; gap:var(--u); margin-bottom:calc(1.2*var(--u)); }
   .ptitle h2 { font-size:calc(1.05*var(--u)); letter-spacing:.18em; color:var(--mut); font-weight:700; text-transform:uppercase; }
+  header .ptitle { margin-bottom:0; }
+  header .ptitle h2 { font-size:calc(1.5*var(--u)); }
+  header .ptitle .count { font-size:calc(1.4*var(--u)); padding:calc(.3*var(--u)) calc(1*var(--u)); }
   .ptitle .count { font-size:calc(1.05*var(--u)); font-weight:800; padding:calc(.15*var(--u)) calc(.8*var(--u));
                    border-radius:999px; background:#e6f8fe; color:#07799c; }
 
