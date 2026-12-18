@@ -18,6 +18,9 @@ Três telas de indicadores para as TVs de 50", no visual da TV de alertas do NOC
   2 minutos e soma cada indicador **do mês atual** (coluna Data em dd/mm/aaaa).
 - As planilhas precisam estar em **Compartilhar → Qualquer pessoa com o link → Leitor**. Sem isso a
   tela mostra "Sem atualização".
+- Na planilha da **Liderança**, Vendas (da Cobrança), Cancelamentos e Revertidos (da Analistas + CS)
+  são automáticos, via `IMPORTRANGE` na aba **Importado**. Na primeira vez, alguém com acesso precisa
+  abrir essa aba, clicar em A4 e em H4 e escolher "Permitir acesso".
 - Os IDs das planilhas estão em `frontend/bi/tv.js` (`TVS`). Não renomeie a aba nem os títulos
   das colunas: a tela encontra os dados por esses nomes.
 
