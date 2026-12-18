@@ -19,7 +19,7 @@ const TVS = {
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
     ["Cobranças realizadas", "azul", "fone"], ["Vendas realizadas", "ok", "carrinho"],
     ["Aceleradores vendidos", "roxo", "raio"] ] },
-  lideranca: { titulo: "Liderança", id: "1XwQ-tNlTfE3TkltiNih27B3WgWi3yfHPiVPo0RZm9pU", cards: [
+  lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
     ["Vendas", "ok", "carrinho"], ["Adição líquida", "ciano", "mais"], ["Cancelamentos", "crit", "x"],
     ["Revertidos", "roxo", "volta"], ["Instalações realizadas", "ok", "casa"],
     ["Rompimentos", "crit2", "corte"], ["Avaliações", "warn", "estrela"] ] },
