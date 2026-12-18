@@ -29,7 +29,6 @@ const ATUALIZA_MS = 2 * 60 * 1000;
 
 const tv = TVS[new URLSearchParams(location.search).get("tv")] || TVS.lideranca;
 const nomes = tv.cards.map(c => c[0]);
-document.getElementById("titulo").textContent = "TV " + tv.titulo;
 document.title = "TV " + tv.titulo + " · UPDOWN";
 const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
