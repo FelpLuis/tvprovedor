@@ -3,6 +3,7 @@ const I = { // ícones em traço, no estilo do portal
   x:      '<path d="M18 6 6 18M6 6l12 12"/>',
   volta:  '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   alerta: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
+  ok:     '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
   fone:   '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
   carrinho:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
@@ -17,7 +18,7 @@ const TVS = {
     ["Cancelamentos realizados", "crit", "x"], ["Revertidos", "ok", "volta"],
     ["Chamados LOSS", "warn", "alerta"], ["PRONAV", "roxo", "escudo"] ] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
-    ["Cobranças realizadas", "azul", "fone"], ["Vendas realizadas", "ok", "carrinho"],
+    ["Cobranças feitas", "ciano", "fone"], ["Cobranças recuperadas", "azul", "ok"], ["Vendas realizadas", "ok", "carrinho"],
     ["Aceleradores vendidos", "roxo", "raio"] ] },
   lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
     ["Vendas", "ok", "carrinho"], ["Adição líquida", "ciano", "mais"], ["Cancelamentos", "crit", "x"],
