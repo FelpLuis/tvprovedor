@@ -16,7 +16,8 @@ const I = { // ícones em traço, no estilo do portal
 const TVS = {
   analistas: { titulo: "Analistas + CS", id: "1HD3vMZ1eK21Np0ewRp8fgHmg1T7jyi9nXTBRPu84-gE", cards: [
     ["Cancelamentos realizados", "crit", "x"], ["Revertidos", "ok", "volta"],
-    ["Chamados LOSS", "warn", "alerta"], ["PRONAV", "roxo", "escudo"] ] },
+    ["Chamados LOSS", "warn", "alerta"], ["PRONAV", "roxo", "escudo"],
+    ["Avaliações", "ciano", "estrela"] ] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
     ["Cobranças feitas", "ciano", "fone"], ["Cobranças recuperadas", "azul", "ok"], ["Vendas realizadas", "ok", "carrinho"],
     ["Aceleradores vendidos", "roxo", "raio"] ] },
@@ -40,7 +41,8 @@ grade.innerHTML = tv.cards.map(([nome, cor, ico], i) => `
       <small>${nome}</small></div>
     <strong data-k="${i}">–</strong>
   </div>`).join("");
-if (n === 7) { grade.lastElementChild.style.gridColumn = "span 2"; grade.lastElementChild.classList.add("wide"); } // fecha a 2ª linha da Liderança
+const sobra = colunas - ((n - 1) % colunas); // o último card ocupa o espaço que sobra na última linha
+if (sobra > 1) { grade.lastElementChild.style.gridColumn = `span ${sobra}`; grade.lastElementChild.classList.add("wide"); }
 
 // CSV simples do Google (campos entre aspas, vírgula como separador)
 function parseCSV(txt) {
