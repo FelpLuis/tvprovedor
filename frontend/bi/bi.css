@@ -10,7 +10,7 @@
               font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
   body { background:radial-gradient(1200px 700px at 85% -10%, rgba(11,15,238,.08), transparent 60%),
                     radial-gradient(900px 600px at -10% 110%, rgba(155,0,255,.06), transparent 60%), var(--bg); }
-  #app { height:100vh; width:100vw; display:grid; grid-template-rows:auto 1fr; gap:calc(1.6*var(--u));
+  #app { height:100vh; width:100vw; display:grid; grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); gap:calc(1.6*var(--u));
          padding:calc(1.6*var(--u)) calc(2*var(--u)); }
 
   header { display:flex; align-items:center; gap:calc(2*var(--u)); white-space:nowrap; }
@@ -29,13 +29,14 @@
   @keyframes blink { 50% { opacity:.2; } }
   .clock { text-align:right; }
   .clock .t { font-size:calc(2.6*var(--u)); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
-  .clock .d { font-size:calc(.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u)); }
+  .clock .d { font-size:calc(.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u));
+              max-width:16vw; margin-left:auto; overflow:hidden; text-overflow:ellipsis; }
 
   .panel { background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);
            border-radius:calc(1.2*var(--u)); padding:calc(1.4*var(--u)); min-height:0; display:flex; flex-direction:column; }
   .ptitle { display:flex; align-items:center; gap:var(--u); margin-bottom:calc(1.2*var(--u)); }
   .ptitle h2 { font-size:calc(1.05*var(--u)); letter-spacing:.18em; color:var(--mut); font-weight:700; text-transform:uppercase; }
-  header .ptitle { margin-bottom:0; }
+  header .ptitle { margin-bottom:0; min-width:0; overflow:hidden; }
   header .ptitle h2 { font-size:calc(1.5*var(--u)); }
   header .ptitle .count { font-size:calc(1.4*var(--u)); padding:calc(.3*var(--u)) calc(1*var(--u)); }
   .ptitle .count { font-size:calc(1.05*var(--u)); font-weight:800; padding:calc(.15*var(--u)) calc(.8*var(--u));
