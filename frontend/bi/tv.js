@@ -22,7 +22,7 @@ const TVS = {
     ["Cobranças feitas", "ciano", "fone"], ["Cobranças recuperadas", "azul", "ok"], ["Vendas realizadas", "ok", "carrinho"],
     ["Aceleradores vendidos", "roxo", "raio"] ] },
   lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
-    ["Vendas", "ok", "carrinho"], ["Adição líquida", "ciano", "mais"], ["Cancelamentos", "crit", "x"],
+    ["Vendas", "ok", "carrinho"], ["Cobranças recuperadas", "azul", "ok"], ["Adição líquida", "ciano", "mais"], ["Cancelamentos", "crit", "x"],
     ["Revertidos", "roxo", "volta"], ["Instalações realizadas", "ok", "casa"],
     ["Rompimentos", "crit2", "corte"], ["Avaliações", "warn", "estrela"] ] },
 };
