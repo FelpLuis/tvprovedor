@@ -24,7 +24,7 @@
 
   const luzes = document.createElement("div");
   luzes.className = "luzes"; luzes.setAttribute("aria-hidden", "true");
-  const cores = ["#e5384f", "#12b76a", "#ffc94d", "#0BBBEF", "#9B00FF"];
+  const cores = ["#0BBBEF", "#0B0FEE", "#5b8cff", "#140075", "#0BBBEF", "#3b6cf6", "#b06bff"]; // azuis da marca, lilás por último
   for (let i = 0; i < 28; i++) {
     const b = document.createElement("i");
     b.style.setProperty("--c", cores[i % cores.length]);

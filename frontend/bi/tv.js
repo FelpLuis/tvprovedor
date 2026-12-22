@@ -15,17 +15,19 @@ const I = { // ícones em traço, no estilo do portal
 };
 const TVS = {
   analistas: { titulo: "Analistas + CS", id: "1HD3vMZ1eK21Np0ewRp8fgHmg1T7jyi9nXTBRPu84-gE", cards: [
-    ["Cancelamentos realizados", "crit", "x"], ["Revertidos", "ok", "volta"],
-    ["Chamados LOSS", "warn", "alerta"], ["PRONAV", "roxo", "escudo"],
-    ["Avaliações", "ciano", "estrela"] ] },
+    ["Cancelamentos realizados", "x"], ["Revertidos", "volta"],
+    ["Chamados LOSS", "alerta"], ["PRONAV", "escudo"],
+    ["Avaliações", "estrela"] ] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
-    ["Cobranças feitas", "ciano", "fone"], ["Cobranças recuperadas", "azul", "ok"], ["Vendas realizadas", "ok", "carrinho"],
-    ["Aceleradores vendidos", "roxo", "raio"] ] },
+    ["Cobranças feitas", "fone"], ["Cobranças recuperadas", "ok"], ["Vendas realizadas", "carrinho"],
+    ["Aceleradores vendidos", "raio"] ] },
   lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
-    ["Vendas", "ok", "carrinho"], ["Cobranças recuperadas", "azul", "ok"], ["Adição líquida", "ciano", "mais"], ["Cancelamentos", "crit", "x"],
-    ["Revertidos", "roxo", "volta"], ["Instalações realizadas", "ok", "casa"],
-    ["Rompimentos", "crit2", "corte"], ["Avaliações", "warn", "estrela"] ] },
+    ["Vendas", "carrinho"], ["Cobranças recuperadas", "ok"], ["Adição líquida", "mais"], ["Cancelamentos", "x"],
+    ["Revertidos", "volta"], ["Instalações realizadas", "casa"],
+    ["Rompimentos", "corte"], ["Avaliações", "estrela"] ] },
 };
+// cores da identidade visual: tons de azul em sequência; lilás só quando faltam azuis (8º card)
+const CORES = ["#0B0FEE", "#0890bd", "#140075", "#3b6cf6", "#0a6fb8", "#4338ca", "#079cc9", "#8a1ee0"];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const ATUALIZA_MS = 2 * 60 * 1000;
 
@@ -35,8 +37,8 @@ document.title = "TV " + tv.titulo + " · UPDOWN";
 const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
 grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0,1fr))`;
-grade.innerHTML = tv.cards.map(([nome, cor, ico], i) => `
-  <div class="kpi ${cor}" style="animation-delay:${i*70}ms; --i:${i}">
+grade.innerHTML = tv.cards.map(([nome, ico], i) => `
+  <div class="kpi" style="animation-delay:${i*70}ms; --i:${i}; --k:${CORES[i % CORES.length]}">
     <div class="top"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[ico]}</svg></div>
       <small>${nome}</small></div>
     <strong data-k="${i}">–</strong>
