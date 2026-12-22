@@ -96,3 +96,16 @@
   #app { position:relative; z-index:1; }
 
   @media (prefers-reduced-motion: reduce) { .aurora i, .kpi::after { animation:none; } .kpi::after { display:none; } }
+
+  /* Natal (natal.js): neve e varal de luzes, só na época */
+  .neve { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:2; }
+  .neve i { position:absolute; top:-5vh; font-style:normal; line-height:1; color:#7fb4ec; opacity:.85;
+            text-shadow:0 0 4px #fff; will-change:transform; animation:nevar linear infinite; }
+  @keyframes nevar { to { transform:translate(var(--x), 110vh) rotate(240deg); } }
+  .luzes { position:fixed; top:0; left:0; right:0; height:3vh; display:flex; justify-content:space-around; align-items:flex-start;
+           pointer-events:none; z-index:2;
+           background:radial-gradient(ellipse 52% 100% at 50% 0, transparent 62%, rgba(20,0,117,.25) 63%, transparent 66%) 0 -1.2vh / 5vw 2.4vh repeat-x; }
+  .luzes i { width:.9vh; height:1.4vh; margin-top:.6vh; border-radius:50% 50% 45% 45%; background:var(--c);
+             box-shadow:0 0 1vh var(--c), 0 0 .3vh var(--c); animation:piscar 1.8s ease-in-out infinite; }
+  .luzes i:nth-child(odd) { margin-top:1.1vh; }
+  @keyframes piscar { 50% { opacity:.25; box-shadow:none; } }
