@@ -33,4 +33,20 @@
   }
 
   document.body.append(neve, luzes);
+
+  // gorro de Papai Noel em cima do "u" do logo
+  const logo = document.querySelector(".brand");
+  if (logo) {
+    const caixa = document.createElement("span");
+    caixa.className = "brand-natal";
+    logo.replaceWith(caixa);
+    caixa.appendChild(logo);
+    caixa.insertAdjacentHTML("beforeend",
+      '<svg class="gorro" viewBox="0 0 100 80" aria-hidden="true">' +
+      '<path d="M12 60 C24 26 52 4 86 16 C76 22 70 32 67 44 L84 60 Z" fill="#d62845"/>' +
+      '<path d="M86 16 C76 22 70 32 67 44 L84 60 L70 60 C66 44 70 28 86 16 Z" fill="#a51c33"/>' +
+      '<circle cx="87" cy="16" r="9" fill="#fff" stroke="#dfe3ee" stroke-width="1.5"/>' +
+      '<rect x="4" y="53" width="84" height="17" rx="8.5" fill="#fff" stroke="#dfe3ee" stroke-width="1.5"/>' +
+      '</svg>');
+  }
 })();
