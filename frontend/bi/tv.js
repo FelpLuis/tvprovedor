@@ -36,7 +36,7 @@ const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
 grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0,1fr))`;
 grade.innerHTML = tv.cards.map(([nome, cor, ico], i) => `
-  <div class="kpi ${cor}" style="animation-delay:${i*70}ms">
+  <div class="kpi ${cor}" style="animation-delay:${i*70}ms; --i:${i}">
     <div class="top"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[ico]}</svg></div>
       <small>${nome}</small></div>
     <strong data-k="${i}">–</strong>

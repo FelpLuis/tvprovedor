@@ -32,7 +32,8 @@
   .clock .d { font-size:calc(.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u));
               max-width:16vw; margin-left:auto; overflow:hidden; text-overflow:ellipsis; }
 
-  .panel { background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);
+  .panel { background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.75); box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.9);
+           -webkit-backdrop-filter:blur(26px) saturate(160%); backdrop-filter:blur(26px) saturate(160%);
            border-radius:calc(1.2*var(--u)); padding:calc(1.4*var(--u)); min-height:0; display:flex; flex-direction:column; }
   .ptitle { display:flex; align-items:center; gap:var(--u); margin-bottom:calc(1.2*var(--u)); }
   .ptitle h2 { font-size:calc(1.05*var(--u)); letter-spacing:.18em; color:var(--mut); font-weight:700; text-transform:uppercase; }
@@ -45,11 +46,20 @@
   #grade { flex:1; min-height:0; display:grid; gap:calc(1.2*var(--u)); }
   .kpi { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:calc(.6*var(--u));
          padding:calc(1.6*var(--u)) calc(2*var(--u)) calc(1.6*var(--u)) calc(2.6*var(--u));
-         border-radius:var(--u); border:1px solid color-mix(in srgb, var(--k) 28%, #fff);
-         background:linear-gradient(90deg, color-mix(in srgb, var(--k) 9%, #fff), #fff 65%);
-         box-shadow:0 1px 2px rgba(20,0,117,.05);
+         border-radius:var(--u); border:1px solid rgba(255,255,255,.85);
+         background:linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, rgba(255,255,255,.78)), rgba(255,255,255,.62) 60%);
+         box-shadow:0 2px 6px rgba(20,0,117,.06), 0 14px 30px -18px color-mix(in srgb, var(--k) 55%, transparent),
+                    inset 0 1px 0 rgba(255,255,255,.95);
          animation:enter .55s cubic-bezier(.2,.9,.3,1.2); container-type:inline-size; }
   .kpi::before { content:""; position:absolute; left:0; top:0; bottom:0; width:calc(.55*var(--u)); background:var(--k); }
+  /* reflexo de vidro que atravessa os cards, em onda, a cada 12 s */
+  .kpi::after { content:""; position:absolute; top:-10%; bottom:-10%; left:0; width:45%; pointer-events:none;
+                background:linear-gradient(90deg, transparent, rgba(255,255,255,.9) 50%, transparent); z-index:0;
+                transform:translateX(-160%) skewX(-18deg); will-change:transform;
+                animation:reflexo 12s ease-in-out infinite; animation-delay:calc(1.5s + var(--i, 0) * .25s); }
+  @keyframes reflexo { 0% { transform:translateX(-160%) skewX(-18deg); }
+                       14%, 100% { transform:translateX(330%) skewX(-18deg); } }
+  .kpi > * { position:relative; z-index:1; } /* texto fica na frente do reflexo */
   .kpi .top { display:flex; align-items:center; gap:calc(1.2*var(--u)); }
   .kpi .ico { width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); flex:0 0 auto; border-radius:50%; display:grid; place-items:center;
               background:color-mix(in srgb, var(--k) 12%, #fff); border:2px solid var(--k); color:var(--k); }
@@ -73,3 +83,16 @@
   .menu .kpi:hover, .menu .kpi:focus-visible { outline:2px solid var(--k); }
   .menu .kpi span { font-size:calc(1.1*var(--u)); color:var(--dim); font-family:"JetBrains Mono",Consolas,monospace; }
   .menu .kpi b { font-size:calc(3*var(--u)); }
+
+  /* fundo: manchas de cor da marca se movendo devagar atrás do vidro */
+  .aurora { position:fixed; inset:0; overflow:hidden; z-index:0; pointer-events:none; }
+  .aurora i { position:absolute; width:60vmax; height:60vmax; border-radius:50%; will-change:transform; opacity:.75; }
+  .aurora i:nth-child(1) { background:radial-gradient(circle, rgba(11,15,238,.45), transparent 62%); top:-25vmax; left:-15vmax; animation:deriva1 38s ease-in-out infinite alternate; }
+  .aurora i:nth-child(2) { background:radial-gradient(circle, rgba(11,187,239,.45), transparent 62%); bottom:-30vmax; right:-15vmax; animation:deriva2 46s ease-in-out infinite alternate; }
+  .aurora i:nth-child(3) { background:radial-gradient(circle, rgba(155,0,255,.32), transparent 62%); top:20vh; left:35vw; animation:deriva3 54s ease-in-out infinite alternate; }
+  @keyframes deriva1 { to { transform:translate(35vw, 30vh) scale(1.15); } }
+  @keyframes deriva2 { to { transform:translate(-40vw, -25vh) scale(1.2); } }
+  @keyframes deriva3 { to { transform:translate(-30vw, 25vh) scale(.85); } }
+  #app { position:relative; z-index:1; }
+
+  @media (prefers-reduced-motion: reduce) { .aurora i, .kpi::after { animation:none; } .kpi::after { display:none; } }
