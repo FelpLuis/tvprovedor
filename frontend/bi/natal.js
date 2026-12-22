@@ -11,7 +11,7 @@
 
   const neve = document.createElement("div");
   neve.className = "neve"; neve.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 22; i++) {
     const f = document.createElement("i");
     f.textContent = i % 3 ? "•" : "❄";
     f.style.left = sorteio(0, 100) + "vw";
@@ -25,7 +25,7 @@
   const luzes = document.createElement("div");
   luzes.className = "luzes"; luzes.setAttribute("aria-hidden", "true");
   const cores = ["#e5384f", "#12b76a", "#ffc94d", "#0BBBEF", "#9B00FF"];
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 28; i++) {
     const b = document.createElement("i");
     b.style.setProperty("--c", cores[i % cores.length]);
     b.style.animationDelay = (i % 4) * .45 + "s";
