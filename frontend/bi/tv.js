@@ -27,7 +27,7 @@ const TVS = {
     ["Rompimentos", "corte"], ["Avaliações", "estrela"] ] },
 };
 // cores da identidade visual: tons de azul em sequência; lilás só quando faltam azuis (8º card)
-const CORES = ["#0B0FEE", "#0890bd", "#140075", "#3b6cf6", "#0a6fb8", "#4338ca", "#079cc9", "#8a1ee0"];
+const CORES = ["#0B0FEE", "#06648f", "#140075", "#1d4ed8", "#0b5c96", "#3730a3", "#0369a1", "#7e22ce"]; // todas com contraste ≥ 4,5:1 no branco
 // as mesmas cores, mais claras, para quando a tela escurece (noite, chuva)
 const CORES_ESCURO = ["#6f7bff", "#38c6f4", "#a6a8ff", "#7aa2ff", "#4fb3f0", "#8b85ff", "#5fd6fa", "#c780ff"];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -100,7 +100,7 @@ async function atualizar() {
       const el = grade.querySelector(`[data-k="${k}"]`), novo = v.toLocaleString("pt-BR");
       if (el.textContent !== novo) { el.textContent = novo; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
     });
-    document.getElementById("upd").textContent = "atualizado às " + hoje.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
+    document.getElementById("upd").textContent = "atualizado " + hoje.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
     if (faltando.length) throw new Error("coluna não encontrada: " + faltando.join(", "));
     status(true, "Ao vivo");
   } catch (e) {
