@@ -35,7 +35,7 @@
   document.body.append(neve, luzes);
 
   // gorro de Papai Noel em cima do "u" do logo
-  const logo = document.querySelector(".brand");
+  const logo = document.querySelector(".brand-box") || document.querySelector(".brand");
   if (logo) {
     const caixa = document.createElement("span");
     caixa.className = "brand-natal";

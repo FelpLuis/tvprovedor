@@ -30,10 +30,10 @@ PLAYER_CSP = (
     "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
 )
 
-# telas do UpDown BI (frontend/bi): leem as planilhas do Google e usam a fonte Inter do Google Fonts
+# telas do UpDown BI (frontend/bi): leem as planilhas do Google, o tempo no Open-Meteo e usam a fonte Inter do Google Fonts
 BI_CSP = (
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://docs.google.com; "
+    "font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://docs.google.com https://api.open-meteo.com; "
     "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
 )
 
