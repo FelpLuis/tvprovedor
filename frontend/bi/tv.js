@@ -12,11 +12,12 @@ const I = { // ícones em traço, no estilo do portal
   casa:   '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
   corte:  '<path d="M7 7h10M7 17h10"/><path d="m9 3-2 18M17 3l-2 18"/>',
   fatura: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="m15 14 4 4M19 14l-4 4"/>',
+  menos:  '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
   estrela:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>',
 };
 const TVS = {
   analistas: { titulo: "Analistas + CS", id: "1HD3vMZ1eK21Np0ewRp8fgHmg1T7jyi9nXTBRPu84-gE", cards: [
-    ["Cancelamentos realizados", "x"], ["Cancelamentos por inadimplência", "fatura"], ["Revertidos", "volta"],
+    ["Cancelamentos realizados", "x"], ["Cancelamentos por inadimplência", "fatura"], ["Outros cancelamentos", "menos"], ["Revertidos", "volta"],
     ["Chamados LOSS", "alerta"], ["PRONAV", "escudo"],
     ["Avaliações", "estrela"] ] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
