@@ -110,38 +110,59 @@
                         filter:drop-shadow(0 1px 1px rgba(20,0,117,.25)); pointer-events:none; }
 
   /* ---- tema claro/escuro pelo tempo em Cubatão (clima.js) ----
-     --e: 0 = tema claro, 1 = tema escuro (troca suave em ~6 s quando o tempo passa da metade).
-     --d: 0..1 = quanto o tema atual está escurecido (nuvens, chuva chegando, anoitecer), muda devagar.
-     --quente: 0 = 15 °C ... 1 = 33 °C. Texto troca só com --e, então sempre tem contraste. */
-  /* a mudança gradual é feita pelo clima.js em poucos passos (transição contínua de CSS travava a TV) */
-  :root { --e:0; --d:0; --quente:.5;
-          --ep:calc(var(--e) * 100%); --dp:calc(var(--d) * 100%);
-          --bg:   color-mix(in srgb, color-mix(in srgb, #050b1f var(--dp), #1a2452) var(--ep), color-mix(in srgb, #d9e0f0 var(--dp), #f4f6fc));
+     --e: 0 = tema claro, 1 = tema escuro. Troca com esmaecimento de 3 s da tela inteira (View Transitions).
+     --d: 0..1 = quanto o céu escurece (nuvens, chuva chegando, anoitecer).
+     --quente: 0 = 15 °C ... 1 = 33 °C.
+     O fundo são camadas fixas que só mudam de opacidade, com transição longa: a placa de vídeo da TV
+     faz isso sem redesenhar a tela, então fica suave e leve. */
+  :root { --e:0; --d:0; --quente:.5; --ep:calc(var(--e) * 100%);
+          --bg:   color-mix(in srgb, #0a1230 var(--ep), #f4f6fc);
           --txt:  color-mix(in srgb, #e8f1ff var(--ep), #1A1818);
           --mut:  color-mix(in srgb, #a9b9da var(--ep), #4d5168);
           --dim:  color-mix(in srgb, #7486ab var(--ep), #7d8299);
           --line: color-mix(in srgb, rgba(11,187,239,.22) var(--ep), #e5e8f2);
-          --vidro:       color-mix(in srgb, color-mix(in srgb, rgba(13,24,56,.8) var(--dp), rgba(32,46,100,.72)) var(--ep),
-                                             color-mix(in srgb, rgba(232,237,249,.66) var(--dp), rgba(255,255,255,.58)));
+          --vidro:       color-mix(in srgb, rgba(20,32,78,.62) var(--ep), rgba(255,255,255,.52));
           --vidro-borda: color-mix(in srgb, rgba(11,187,239,.2) var(--ep), rgba(255,255,255,.8));
-          --card-1:      color-mix(in srgb, color-mix(in srgb, rgba(16,29,66,.94) var(--dp), rgba(36,54,114,.9)) var(--ep),
-                                             color-mix(in srgb, rgba(238,242,251,.84) var(--dp), rgba(255,255,255,.78)));
-          --card-2:      color-mix(in srgb, color-mix(in srgb, rgba(10,18,44,.9) var(--dp), rgba(26,40,92,.86)) var(--ep),
-                                             color-mix(in srgb, rgba(228,234,247,.74) var(--dp), rgba(255,255,255,.62)));
+          --card-1:      color-mix(in srgb, rgba(22,38,92,.9) var(--ep), rgba(255,255,255,.8));
+          --card-2:      color-mix(in srgb, rgba(12,22,56,.86) var(--ep), rgba(255,255,255,.64));
           --card-borda:  color-mix(in srgb, rgba(120,150,255,.22) var(--ep), rgba(255,255,255,.85));
-          --reflexo:     color-mix(in srgb, rgba(255,255,255,.16) var(--ep), rgba(255,255,255,.9));
-          /* brilho de fundo: ciano no frio, lilás no calor (cores da marca), mais forte quando escurece */
-          --brilho: color-mix(in srgb, #9B00FF calc(var(--quente) * 100%), #0BBBEF);
-          --brilho-a: calc(10% + var(--e) * 14% + var(--d) * 8%); }
-  body { background:radial-gradient(1200px 700px at 85% -10%, color-mix(in srgb, var(--brilho) var(--brilho-a), transparent), transparent 60%),
-                    radial-gradient(900px 600px at -10% 110%, color-mix(in srgb, #0B0FEE var(--brilho-a), transparent), transparent 60%), var(--bg); }
+          --reflexo:     color-mix(in srgb, rgba(255,255,255,.16) var(--ep), rgba(255,255,255,.9)); }
+  body { background:linear-gradient(180deg, #eef2fb, #f4f6fc 45%, #eef1fa); }
+  .ceu { position:fixed; inset:0; z-index:0; pointer-events:none; }
+  .ceu i { position:absolute; inset:0; }
+  .ceu .escuro { background:linear-gradient(180deg, #050b1f, #0b1538 55%, #0d0a2e); opacity:var(--e); }
+  /* nuvens e anoitecer: um véu azul-escuro que vai ficando mais forte */
+  .ceu .sombra { background:linear-gradient(180deg, #1b2547, #070c22); opacity:calc(var(--d) * (.32 + var(--e) * .55)); }
+  /* brilho de fundo: ciano no frio, lilás no calor (cores da marca), mais forte no escuro */
+  .ceu .frio   { background:radial-gradient(1200px 700px at 85% -10%, rgba(11,187,239,.45), transparent 60%),
+                            radial-gradient(900px 600px at -10% 110%, rgba(11,15,238,.3), transparent 60%);
+                 opacity:calc((1 - var(--quente)) * (.35 + var(--e) * .45)); }
+  .ceu .quente { background:radial-gradient(1200px 700px at 85% -10%, rgba(155,0,255,.38), transparent 60%),
+                            radial-gradient(900px 600px at -10% 110%, rgba(11,15,238,.3), transparent 60%);
+                 opacity:calc(var(--quente) * (.35 + var(--e) * .45)); }
+  .pronto.sem-vt .ceu .escuro { transition:opacity 4s ease-in-out; } /* TV sem View Transitions: só o fundo esmaece */
+  .pronto .ceu .sombra, .pronto .ceu .frio, .pronto .ceu .quente { transition:opacity 25s ease-in-out; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration:3s; animation-timing-function:ease-in-out; }
   .panel { background:var(--vidro); border-color:var(--vidro-borda);
            box-shadow:var(--shadow), inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.08) var(--ep), rgba(255,255,255,.9)); }
+  /* cards em relevo: luz vindo de cima à esquerda (brilho no topo, borda inferior mais escura) e três
+     camadas de sombra (contato, média e uma longa colorida com a cor do card), dando a sensação de 3D */
   .kpi { --k:color-mix(in srgb, var(--kd, #7aa2ff) var(--ep), var(--kc, #0B0FEE));
+         --sombra:color-mix(in srgb, rgba(0,0,0,.55) var(--ep), rgba(20,0,117,.16));
          border-color:var(--card-borda);
-         background:linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--card-1)), var(--card-2) 60%);
-         box-shadow:0 2px 6px rgba(20,0,117,.06), 0 14px 30px -18px color-mix(in srgb, var(--k) 55%, transparent),
-                    inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.08) var(--ep), rgba(255,255,255,.95)); }
+         border-top-color:color-mix(in srgb, rgba(255,255,255,.16) var(--ep), #fff);
+         background:linear-gradient(160deg, color-mix(in srgb, rgba(255,255,255,.07) var(--ep), rgba(255,255,255,.55)), transparent 38%,
+                                    color-mix(in srgb, rgba(0,0,0,.18) var(--ep), rgba(20,0,117,.05))),
+                    linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--card-1)), var(--card-2) 60%);
+         box-shadow:inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.14) var(--ep), rgba(255,255,255,.98)),
+                    inset 0 -3px 0 color-mix(in srgb, rgba(0,0,0,.28) var(--ep), rgba(20,0,117,.06)),
+                    inset 0 0 0 1px color-mix(in srgb, rgba(255,255,255,.03) var(--ep), rgba(255,255,255,.4)),
+                    0 1px 2px var(--sombra),
+                    0 6px 12px -4px var(--sombra),
+                    0 22px 40px -14px color-mix(in srgb, var(--k) 50%, transparent),
+                    0 34px 60px -30px var(--sombra); }
+  .kpi .ico { box-shadow:inset 0 2px 3px color-mix(in srgb, rgba(255,255,255,.12) var(--ep), rgba(255,255,255,.9)),
+                         0 3px 8px -2px color-mix(in srgb, var(--k) 45%, transparent); }
   .kpi::after { background:linear-gradient(90deg, transparent, var(--reflexo) 50%, transparent); }
   .kpi .ico { background:color-mix(in srgb, var(--k) 14%, var(--card-1)); }
   .pill.ok    { color:color-mix(in srgb, #4ee39a var(--ep), #0b7d48); border-color:color-mix(in srgb, rgba(31,214,138,.35) var(--ep), #c9eedb);
