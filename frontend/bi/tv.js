@@ -19,7 +19,9 @@ const TVS = {
   analistas: { titulo: "Analistas + CS", id: "1HD3vMZ1eK21Np0ewRp8fgHmg1T7jyi9nXTBRPu84-gE", cards: [
     ["Cancelamentos realizados", "x"], ["Cancelamentos por inadimplência", "fatura"], ["Outros cancelamentos", "menos"], ["Revertidos", "volta"],
     ["Chamados LOSS", "alerta"], ["PRONAV", "escudo"],
-    ["Avaliações", "estrela"] ] },
+    ["Avaliações", "estrela"] ],
+    // "Desistiu" da planilha de Cobrança soma no card Outros cancelamentos
+    soma: [{ id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", de: "Desistiu", para: "Outros cancelamentos" }] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
     ["Cobranças feitas", "fone"], ["Cobranças recuperadas", "ok"], ["Vendas realizadas", "carrinho"],
     ["Aceleradores vendidos", "raio"] ] },
@@ -86,18 +88,27 @@ function status(ok, txt) {
   document.getElementById("statusTxt").textContent = txt;
 }
 
+async function lancamentos(id) {
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent("Lançamentos")}&range=A5:Z505&t=${Date.now()}`;
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const txt = await r.text();
+  if (txt.trim().startsWith("<")) throw new Error("planilha não compartilhada");
+  return parseCSV(txt);
+}
+
 let buscando = false;
 async function atualizar() {
   if (buscando) return; // a busca anterior ainda não voltou
   buscando = true;
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${tv.id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent("Lançamentos")}&range=A5:Z505&t=${Date.now()}`;
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const txt = await r.text();
-    if (txt.trim().startsWith("<")) throw new Error("planilha não compartilhada");
-    const hoje = new Date();
-    const { tot, faltando } = totaisDoMes(parseCSV(txt), nomes, hoje.getMonth() + 1, hoje.getFullYear());
+    const hoje = new Date(), mes = hoje.getMonth() + 1, ano = hoje.getFullYear();
+    const { tot, faltando } = totaisDoMes(await lancamentos(tv.id), nomes, mes, ano);
+    for (const x of tv.soma || []) {
+      const extra = totaisDoMes(await lancamentos(x.id), [x.de], mes, ano);
+      if (extra.faltando.length) faltando.push(x.de);
+      tot[nomes.indexOf(x.para)] += extra.tot[0];
+    }
     tot.forEach((v, k) => {
       const el = grade.querySelector(`[data-k="${k}"]`), novo = v.toLocaleString("pt-BR");
       if (el.textContent !== novo) { el.textContent = novo; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
