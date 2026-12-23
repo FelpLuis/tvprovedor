@@ -28,8 +28,10 @@ const TVS = {
 };
 // cores da identidade visual: tons de azul em sequência; lilás só quando faltam azuis (8º card)
 const CORES = ["#0B0FEE", "#0890bd", "#140075", "#3b6cf6", "#0a6fb8", "#4338ca", "#079cc9", "#8a1ee0"];
+// as mesmas cores, mais claras, para quando a tela escurece (noite, chuva)
+const CORES_ESCURO = ["#6f7bff", "#38c6f4", "#a6a8ff", "#7aa2ff", "#4fb3f0", "#8b85ff", "#5fd6fa", "#c780ff"];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-const ATUALIZA_MS = 2 * 60 * 1000;
+const ATUALIZA_MS = 10 * 1000; // busca a planilha a cada 10 s
 
 const tv = TVS[new URLSearchParams(location.search).get("tv")] || TVS.lideranca;
 const nomes = tv.cards.map(c => c[0]);
@@ -38,7 +40,7 @@ const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
 grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0,1fr))`;
 grade.innerHTML = tv.cards.map(([nome, ico], i) => `
-  <div class="kpi" style="animation-delay:${i*70}ms; --i:${i}; --k:${CORES[i % CORES.length]}">
+  <div class="kpi" style="animation-delay:${i*70}ms; --i:${i}; --kc:${CORES[i % CORES.length]}; --kd:${CORES_ESCURO[i % CORES_ESCURO.length]}">
     <div class="top"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[ico]}</svg></div>
       <small>${nome}</small></div>
     <strong data-k="${i}">–</strong>
@@ -82,7 +84,10 @@ function status(ok, txt) {
   document.getElementById("statusTxt").textContent = txt;
 }
 
+let buscando = false;
 async function atualizar() {
+  if (buscando) return; // a busca anterior ainda não voltou
+  buscando = true;
   try {
     const url = `https://docs.google.com/spreadsheets/d/${tv.id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent("Lançamentos")}&range=A5:Z505&t=${Date.now()}`;
     const r = await fetch(url, { cache: "no-store" });
@@ -100,6 +105,8 @@ async function atualizar() {
     status(true, "Ao vivo");
   } catch (e) {
     status(false, "Sem atualização"); document.getElementById("upd").textContent = e.message; // mantém os últimos números na tela
+  } finally {
+    buscando = false;
   }
 }
 
