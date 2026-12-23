@@ -11,18 +11,19 @@ const I = { // ícones em traço, no estilo do portal
   mais:   '<path d="M12 5v14M5 12h14"/>',
   casa:   '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
   corte:  '<path d="M7 7h10M7 17h10"/><path d="m9 3-2 18M17 3l-2 18"/>',
+  fatura: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="m15 14 4 4M19 14l-4 4"/>',
   estrela:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>',
 };
 const TVS = {
   analistas: { titulo: "Analistas + CS", id: "1HD3vMZ1eK21Np0ewRp8fgHmg1T7jyi9nXTBRPu84-gE", cards: [
-    ["Cancelamentos realizados", "x"], ["Revertidos", "volta"],
+    ["Cancelamentos realizados", "x"], ["Cancelamentos por inadimplência", "fatura"], ["Revertidos", "volta"],
     ["Chamados LOSS", "alerta"], ["PRONAV", "escudo"],
     ["Avaliações", "estrela"] ] },
   cobranca: { titulo: "Cobrança", id: "1KkqbQ3__WxtK_pAItg6ps_Tka4OGscoq66YvB0EG6hs", cards: [
     ["Cobranças feitas", "fone"], ["Cobranças recuperadas", "ok"], ["Vendas realizadas", "carrinho"],
     ["Aceleradores vendidos", "raio"] ] },
   lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
-    ["Vendas", "carrinho"], ["Cobranças recuperadas", "ok"], ["Adição líquida", "mais"], ["Cancelamentos", "x"],
+    ["Vendas", "carrinho"], ["Cobranças recuperadas", "ok"], ["Adição líquida", "mais"], ["Cancelamentos", "x"], ["Cancelamentos por inadimplência", "fatura", "Canc. inadimplência"],
     ["Revertidos", "volta"], ["Instalações realizadas", "casa"],
     ["Rompimentos", "corte"], ["Avaliações", "estrela"] ] },
 };
@@ -36,13 +37,14 @@ const ATUALIZA_MS = 10 * 1000; // busca a planilha a cada 10 s
 const tv = TVS[new URLSearchParams(location.search).get("tv")] || TVS.lideranca;
 const nomes = tv.cards.map(c => c[0]);
 document.title = "TV " + tv.titulo + " · UPDOWN";
-const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+const n = tv.cards.length, colunas = n === 3 || n === 9 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
 grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0,1fr))`;
-grade.innerHTML = tv.cards.map(([nome, ico], i) => `
+if (Math.ceil(n / colunas) >= 3) grade.classList.add("tres-linhas");
+grade.innerHTML = tv.cards.map(([nome, ico, rotulo], i) => `
   <div class="kpi" style="animation-delay:${i*70}ms; --i:${i}; --kc:${CORES[i % CORES.length]}; --kd:${CORES_ESCURO[i % CORES_ESCURO.length]}">
     <div class="top"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[ico]}</svg></div>
-      <small>${nome}</small></div>
+      <small>${rotulo || nome}</small></div>
     <strong data-k="${i}">–</strong>
   </div>`).join("");
 const sobra = colunas - ((n - 1) % colunas); // o último card ocupa o espaço que sobra na última linha

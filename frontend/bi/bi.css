@@ -186,6 +186,11 @@
   /* legível a 5 m: ícone em cima e o nome do indicador embaixo, ocupando a largura toda do card */
   .kpi .top { flex-direction:column; align-items:flex-start; gap:calc(.8*var(--u)); }
   .kpi .ico { width:calc(3.8*var(--u)); height:calc(3.8*var(--u)); }
+  /* 3 linhas de cards (Liderança): cards mais baixos, ícone volta para o lado do nome e o número diminui um pouco */
+  .tres-linhas .kpi { padding-top:calc(1*var(--u)); padding-bottom:calc(1*var(--u)); gap:calc(.4*var(--u)); }
+  .tres-linhas .kpi .top { flex-direction:row; align-items:center; gap:calc(1.2*var(--u)); }
+  .tres-linhas .kpi .ico { width:calc(3.4*var(--u)); height:calc(3.4*var(--u)); }
+  .tres-linhas .kpi strong { font-size:min(calc(7*var(--u)), 26cqw); }
   header .ptitle h2 { color:var(--txt); }
   /* status: some quando está tudo certo; só aparece o aviso "Sem atualização" */
   .pill.ok { display:none; }
