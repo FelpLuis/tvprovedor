@@ -23,7 +23,7 @@ const TVS = {
     ["Cobranças feitas", "fone"], ["Cobranças recuperadas", "ok"], ["Vendas realizadas", "carrinho"],
     ["Aceleradores vendidos", "raio"] ] },
   lideranca: { titulo: "Liderança", id: "1VajBnNZyJQZoD8fu6WkvRonNCeHaOwiI0R92Lh_dua0", cards: [
-    ["Vendas", "carrinho"], ["Cobranças recuperadas", "ok"], ["Adição líquida", "mais"], ["Cancelamentos", "x"], ["Cancelamentos por inadimplência", "fatura", "Canc. inadimplência"],
+    ["Vendas", "carrinho"], ["Cobranças recuperadas", "ok"], ["Adição líquida", "mais"], ["Cancelamentos", "x"],
     ["Revertidos", "volta"], ["Instalações realizadas", "casa"],
     ["Rompimentos", "corte"], ["Avaliações", "estrela"] ] },
 };
@@ -37,14 +37,13 @@ const ATUALIZA_MS = 10 * 1000; // busca a planilha a cada 10 s
 const tv = TVS[new URLSearchParams(location.search).get("tv")] || TVS.lideranca;
 const nomes = tv.cards.map(c => c[0]);
 document.title = "TV " + tv.titulo + " · UPDOWN";
-const n = tv.cards.length, colunas = n === 3 || n === 9 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+const n = tv.cards.length, colunas = n === 3 ? 3 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
 const grade = document.getElementById("grade");
 grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0,1fr))`;
-if (Math.ceil(n / colunas) >= 3) grade.classList.add("tres-linhas");
-grade.innerHTML = tv.cards.map(([nome, ico, rotulo], i) => `
+grade.innerHTML = tv.cards.map(([nome, ico], i) => `
   <div class="kpi" style="animation-delay:${i*70}ms; --i:${i}; --kc:${CORES[i % CORES.length]}; --kd:${CORES_ESCURO[i % CORES_ESCURO.length]}">
     <div class="top"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[ico]}</svg></div>
-      <small>${rotulo || nome}</small></div>
+      <small>${nome}</small></div>
     <strong data-k="${i}">–</strong>
   </div>`).join("");
 const sobra = colunas - ((n - 1) % colunas); // o último card ocupa o espaço que sobra na última linha
