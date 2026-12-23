@@ -13,14 +13,14 @@
   #app { height:100vh; width:100vw; display:grid; grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); gap:calc(1.6*var(--u));
          padding:calc(1.6*var(--u)) calc(2*var(--u)); }
 
-  header { display:flex; align-items:center; gap:calc(2*var(--u)); white-space:nowrap; }
+  header { display:flex; align-items:center; gap:calc(1.4*var(--u)); white-space:nowrap; }
   .brand { height:calc(3.9*var(--u)); width:auto; display:block; }
   .htitle { border-left:1px solid var(--line); padding-left:calc(2*var(--u)); }
   .htitle small { display:block; font-size:calc(.9*var(--u)); letter-spacing:.2em; color:var(--ciano); font-weight:700; text-transform:uppercase; }
   .htitle h1 { font-size:calc(2.1*var(--u)); font-weight:700; letter-spacing:-.01em; }
   .spacer { flex:1; }
   .pill { display:flex; align-items:center; gap:calc(.8*var(--u)); padding:calc(.7*var(--u)) calc(1.6*var(--u));
-          border-radius:999px; font-weight:800; font-size:calc(1.4*var(--u)); letter-spacing:.04em; border:1px solid; text-transform:uppercase; }
+          border-radius:999px; font-weight:800; font-size:calc(1.95*var(--u)); letter-spacing:.02em; border:1px solid; text-transform:uppercase; }
   .pill i { width:var(--u); height:var(--u); border-radius:50%; background:currentColor; box-shadow:0 0 calc(.6*var(--u)) currentColor; }
   .pill.ok { color:#0b7d48; border-color:#c9eedb; background:#e8f8f0; }
   .pill.ciano { color:#07799c; border-color:#bdeafa; background:#e6f8fe; }
@@ -28,17 +28,17 @@
   .pill.stale i { animation:blink 1s infinite; }
   @keyframes blink { 50% { opacity:.2; } }
   .clock { text-align:right; }
-  .clock .t { font-size:calc(2.6*var(--u)); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
-  .clock .d { font-size:calc(.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u));
-              max-width:16vw; margin-left:auto; overflow:hidden; text-overflow:ellipsis; }
+  .clock .t { font-size:calc(3*var(--u)); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .clock .d { font-size:calc(1.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u));
+              max-width:17vw; margin-left:auto; overflow:hidden; text-overflow:ellipsis; }
 
   .panel { background:rgba(255,255,255,.58); border:1px solid rgba(255,255,255,.8); box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.9);
            border-radius:calc(1.2*var(--u)); padding:calc(1.4*var(--u)); min-height:0; display:flex; flex-direction:column; }
   .ptitle { display:flex; align-items:center; gap:var(--u); margin-bottom:calc(1.2*var(--u)); }
   .ptitle h2 { font-size:calc(1.05*var(--u)); letter-spacing:.18em; color:var(--mut); font-weight:700; text-transform:uppercase; }
   header .ptitle { margin-bottom:0; min-width:0; overflow:hidden; }
-  header .ptitle h2 { font-size:calc(1.5*var(--u)); }
-  header .ptitle .count { font-size:calc(1.4*var(--u)); padding:calc(.3*var(--u)) calc(1*var(--u)); }
+  header .ptitle h2 { font-size:calc(1.95*var(--u)); letter-spacing:.06em; }
+  header .ptitle .count { font-size:calc(1.95*var(--u)); padding:calc(.3*var(--u)) calc(1*var(--u)); }
   .ptitle .count { font-size:calc(1.05*var(--u)); font-weight:800; padding:calc(.15*var(--u)) calc(.8*var(--u));
                    border-radius:999px; background:#e6f8fe; color:#07799c; }
 
@@ -63,11 +63,11 @@
   .kpi .ico { width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); flex:0 0 auto; border-radius:50%; display:grid; place-items:center;
               background:color-mix(in srgb, var(--k) 12%, #fff); border:2px solid var(--k); color:var(--k); }
   .kpi .ico svg { width:55%; height:55%; }
-  .kpi small { font-size:min(calc(1.3*var(--u)), 5cqw); letter-spacing:.12em; color:var(--mut); font-weight:700; text-transform:uppercase; line-height:1.25; }
+  .kpi small { font-size:min(calc(1.95*var(--u)), 11cqw); letter-spacing:.04em; color:var(--mut); font-weight:700; text-transform:uppercase; line-height:1.25; }
   .kpi strong { font-size:min(calc(9*var(--u)), 26cqw); font-weight:800; line-height:1; letter-spacing:-.02em; color:var(--k);
                 font-variant-numeric:tabular-nums; transition:color .3s; }
   .kpi.wide strong { font-size:min(calc(9*var(--u)), 13cqw); }
-  .kpi.wide small { font-size:min(calc(1.3*var(--u)), 2.5cqw); }
+  .kpi.wide small { font-size:min(calc(1.95*var(--u)), 5.5cqw); }
   .kpi strong.flash { animation:flash 1.2s; }
   .kpi em { font-style:normal; font-size:calc(1.1*var(--u)); color:var(--dim); font-weight:600; }
   @keyframes enter { from { opacity:0; transform:translateY(calc(1*var(--u))) scale(.98); } }
@@ -110,47 +110,68 @@
                         filter:drop-shadow(0 1px 1px rgba(20,0,117,.25)); pointer-events:none; }
 
   /* ---- tema claro/escuro pelo tempo em Cubatão (clima.js) ----
-     --e: 0 = tema claro, 1 = tema escuro (troca suave em ~6 s quando o tempo passa da metade).
-     --d: 0..1 = quanto o tema atual está escurecido (nuvens, chuva chegando, anoitecer), muda devagar.
-     --quente: 0 = 15 °C ... 1 = 33 °C. Texto troca só com --e, então sempre tem contraste. */
-  /* a mudança gradual é feita pelo clima.js em poucos passos (transição contínua de CSS travava a TV) */
-  :root { --e:0; --d:0; --quente:.5;
-          --ep:calc(var(--e) * 100%); --dp:calc(var(--d) * 100%);
-          --bg:   color-mix(in srgb, color-mix(in srgb, #050b1f var(--dp), #1a2452) var(--ep), color-mix(in srgb, #d9e0f0 var(--dp), #f4f6fc));
+     --e: 0 = tema claro, 1 = tema escuro. Troca com esmaecimento de 3 s da tela inteira (View Transitions).
+     --d: 0..1 = quanto o céu escurece (nuvens, chuva chegando, anoitecer).
+     --quente: 0 = 15 °C ... 1 = 33 °C.
+     O fundo são camadas fixas que só mudam de opacidade, com transição longa: a placa de vídeo da TV
+     faz isso sem redesenhar a tela, então fica suave e leve. */
+  :root { --e:0; --d:0; --quente:.5; --ep:calc(var(--e) * 100%);
+          --bg:   color-mix(in srgb, #0a1230 var(--ep), #f4f6fc);
           --txt:  color-mix(in srgb, #e8f1ff var(--ep), #1A1818);
-          --mut:  color-mix(in srgb, #a9b9da var(--ep), #4d5168);
+          --mut:  color-mix(in srgb, #b4c3e2 var(--ep), #2a2e42);
           --dim:  color-mix(in srgb, #7486ab var(--ep), #7d8299);
           --line: color-mix(in srgb, rgba(11,187,239,.22) var(--ep), #e5e8f2);
-          --vidro:       color-mix(in srgb, color-mix(in srgb, rgba(13,24,56,.8) var(--dp), rgba(32,46,100,.72)) var(--ep),
-                                             color-mix(in srgb, rgba(232,237,249,.66) var(--dp), rgba(255,255,255,.58)));
+          --vidro:       color-mix(in srgb, rgba(20,32,78,.62) var(--ep), rgba(255,255,255,.52));
           --vidro-borda: color-mix(in srgb, rgba(11,187,239,.2) var(--ep), rgba(255,255,255,.8));
-          --card-1:      color-mix(in srgb, color-mix(in srgb, rgba(16,29,66,.94) var(--dp), rgba(36,54,114,.9)) var(--ep),
-                                             color-mix(in srgb, rgba(238,242,251,.84) var(--dp), rgba(255,255,255,.78)));
-          --card-2:      color-mix(in srgb, color-mix(in srgb, rgba(10,18,44,.9) var(--dp), rgba(26,40,92,.86)) var(--ep),
-                                             color-mix(in srgb, rgba(228,234,247,.74) var(--dp), rgba(255,255,255,.62)));
+          --card-1:      color-mix(in srgb, rgba(22,38,92,.9) var(--ep), rgba(255,255,255,.8));
+          --card-2:      color-mix(in srgb, rgba(12,22,56,.86) var(--ep), rgba(255,255,255,.64));
           --card-borda:  color-mix(in srgb, rgba(120,150,255,.22) var(--ep), rgba(255,255,255,.85));
-          --reflexo:     color-mix(in srgb, rgba(255,255,255,.16) var(--ep), rgba(255,255,255,.9));
-          /* brilho de fundo: ciano no frio, lilás no calor (cores da marca), mais forte quando escurece */
-          --brilho: color-mix(in srgb, #9B00FF calc(var(--quente) * 100%), #0BBBEF);
-          --brilho-a: calc(10% + var(--e) * 14% + var(--d) * 8%); }
-  body { background:radial-gradient(1200px 700px at 85% -10%, color-mix(in srgb, var(--brilho) var(--brilho-a), transparent), transparent 60%),
-                    radial-gradient(900px 600px at -10% 110%, color-mix(in srgb, #0B0FEE var(--brilho-a), transparent), transparent 60%), var(--bg); }
+          --reflexo:     color-mix(in srgb, rgba(255,255,255,.16) var(--ep), rgba(255,255,255,.9)); }
+  body { background:linear-gradient(180deg, #eef2fb, #f4f6fc 45%, #eef1fa); }
+  .ceu { position:fixed; inset:0; z-index:0; pointer-events:none; }
+  .ceu i { position:absolute; inset:0; }
+  .ceu .escuro { background:linear-gradient(180deg, #050b1f, #0b1538 55%, #0d0a2e); opacity:var(--e); }
+  /* nuvens e anoitecer: um véu azul-escuro que vai ficando mais forte */
+  .ceu .sombra { background:linear-gradient(180deg, #1b2547, #070c22); opacity:calc(var(--d) * (.12 + var(--e) * .7)); }
+  /* brilho de fundo: ciano no frio, lilás no calor (cores da marca), mais forte no escuro */
+  .ceu .frio   { background:radial-gradient(1200px 700px at 85% -10%, rgba(11,187,239,.45), transparent 60%),
+                            radial-gradient(900px 600px at -10% 110%, rgba(11,15,238,.3), transparent 60%);
+                 opacity:calc((1 - var(--quente)) * (.35 + var(--e) * .45)); }
+  .ceu .quente { background:radial-gradient(1200px 700px at 85% -10%, rgba(155,0,255,.38), transparent 60%),
+                            radial-gradient(900px 600px at -10% 110%, rgba(11,15,238,.3), transparent 60%);
+                 opacity:calc(var(--quente) * (.35 + var(--e) * .45)); }
+  .pronto.sem-vt .ceu .escuro { transition:opacity 4s ease-in-out; } /* TV sem View Transitions: só o fundo esmaece */
+  .pronto .ceu .sombra, .pronto .ceu .frio, .pronto .ceu .quente { transition:opacity 25s ease-in-out; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration:3s; animation-timing-function:ease-in-out; }
   .panel { background:var(--vidro); border-color:var(--vidro-borda);
            box-shadow:var(--shadow), inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.08) var(--ep), rgba(255,255,255,.9)); }
+  /* cards em relevo: luz vindo de cima à esquerda (brilho no topo, borda inferior mais escura) e três
+     camadas de sombra (contato, média e uma longa colorida com a cor do card), dando a sensação de 3D */
   .kpi { --k:color-mix(in srgb, var(--kd, #7aa2ff) var(--ep), var(--kc, #0B0FEE));
+         --sombra:color-mix(in srgb, rgba(0,0,0,.55) var(--ep), rgba(20,0,117,.16));
          border-color:var(--card-borda);
-         background:linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--card-1)), var(--card-2) 60%);
-         box-shadow:0 2px 6px rgba(20,0,117,.06), 0 14px 30px -18px color-mix(in srgb, var(--k) 55%, transparent),
-                    inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.08) var(--ep), rgba(255,255,255,.95)); }
+         border-top-color:color-mix(in srgb, rgba(255,255,255,.16) var(--ep), #fff);
+         background:linear-gradient(160deg, color-mix(in srgb, rgba(255,255,255,.07) var(--ep), rgba(255,255,255,.55)), transparent 38%,
+                                    color-mix(in srgb, rgba(0,0,0,.18) var(--ep), rgba(20,0,117,.05))),
+                    linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--card-1)), var(--card-2) 60%);
+         box-shadow:inset 0 1px 0 color-mix(in srgb, rgba(255,255,255,.14) var(--ep), rgba(255,255,255,.98)),
+                    inset 0 -3px 0 color-mix(in srgb, rgba(0,0,0,.28) var(--ep), rgba(20,0,117,.06)),
+                    inset 0 0 0 1px color-mix(in srgb, rgba(255,255,255,.03) var(--ep), rgba(255,255,255,.4)),
+                    0 1px 2px var(--sombra),
+                    0 6px 12px -4px var(--sombra),
+                    0 22px 40px -14px color-mix(in srgb, var(--k) 50%, transparent),
+                    0 34px 60px -30px var(--sombra); }
+  .kpi .ico { box-shadow:inset 0 2px 3px color-mix(in srgb, rgba(255,255,255,.12) var(--ep), rgba(255,255,255,.9)),
+                         0 3px 8px -2px color-mix(in srgb, var(--k) 45%, transparent); }
   .kpi::after { background:linear-gradient(90deg, transparent, var(--reflexo) 50%, transparent); }
   .kpi .ico { background:color-mix(in srgb, var(--k) 14%, var(--card-1)); }
-  .pill.ok    { color:color-mix(in srgb, #4ee39a var(--ep), #0b7d48); border-color:color-mix(in srgb, rgba(31,214,138,.35) var(--ep), #c9eedb);
+  .pill.ok    { color:color-mix(in srgb, #4ee39a var(--ep), #05532f); border-color:color-mix(in srgb, rgba(31,214,138,.35) var(--ep), #c9eedb);
                 background:color-mix(in srgb, rgba(31,214,138,.1) var(--ep), #e8f8f0); }
-  .pill.ciano { color:color-mix(in srgb, #5fd6fa var(--ep), #07799c); border-color:color-mix(in srgb, rgba(11,187,239,.35) var(--ep), #bdeafa);
+  .pill.ciano { color:color-mix(in srgb, #5fd6fa var(--ep), #04526b); border-color:color-mix(in srgb, rgba(11,187,239,.35) var(--ep), #bdeafa);
                 background:color-mix(in srgb, rgba(11,187,239,.1) var(--ep), #e6f8fe); }
-  .pill.stale { color:color-mix(in srgb, #ffb347 var(--ep), #94530a); border-color:color-mix(in srgb, rgba(255,176,32,.4) var(--ep), #fde0b5);
+  .pill.stale { color:color-mix(in srgb, #ffb347 var(--ep), #6b3a05); border-color:color-mix(in srgb, rgba(255,176,32,.4) var(--ep), #fde0b5);
                 background:color-mix(in srgb, rgba(255,176,32,.1) var(--ep), #fff4e5); }
-  .ptitle .count { background:color-mix(in srgb, rgba(11,187,239,.14) var(--ep), #e6f8fe); color:color-mix(in srgb, #5fd6fa var(--ep), #07799c); }
+  .ptitle .count { background:color-mix(in srgb, rgba(11,187,239,.14) var(--ep), #e6f8fe); color:color-mix(in srgb, #5fd6fa var(--ep), #033e51); }
   .brand-box { position:relative; display:inline-block; flex:0 0 auto; line-height:0; }
   .brand-box .brand.escuro { position:absolute; left:0; top:0; opacity:var(--e); }
   .brand-box .brand.claro { opacity:calc(1 - var(--e)); }
@@ -159,5 +180,12 @@
            color:color-mix(in srgb, #5fd6fa var(--ep), #0B0FEE); }
   .clima:empty { display:none; }
   .clima svg { width:calc(3.4*var(--u)); height:calc(3.4*var(--u)); }
-  .clima b { display:block; font-size:calc(2.6*var(--u)); font-weight:700; line-height:1; color:var(--txt); font-variant-numeric:tabular-nums; }
-  .clima span { display:block; font-size:calc(.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u)); }
+  .clima b { display:block; font-size:calc(3*var(--u)); font-weight:700; line-height:1; color:var(--txt); font-variant-numeric:tabular-nums; }
+  .clima span { display:block; font-size:calc(1.95*var(--u)); color:var(--mut); margin-top:calc(.3*var(--u)); }
+
+  /* legível a 5 m: ícone em cima e o nome do indicador embaixo, ocupando a largura toda do card */
+  .kpi .top { flex-direction:column; align-items:flex-start; gap:calc(.8*var(--u)); }
+  .kpi .ico { width:calc(3.8*var(--u)); height:calc(3.8*var(--u)); }
+  header .ptitle h2 { color:var(--txt); }
+  /* status: some quando está tudo certo; só aparece o aviso "Sem atualização" */
+  .pill.ok { display:none; }

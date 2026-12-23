@@ -51,26 +51,18 @@
     if (!escuro && t > .55) escuro = true; else if (escuro && t < .45) escuro = false;
     return { e: escuro ? 1 : 0, d: escuro ? limita((t - .5) / .5) : limita(t / .5) };
   }
-  // leva cada variável do valor atual ao novo em poucos passos: cada passo é um único recálculo de estilo,
-  // bem mais leve para a TV que uma transição contínua de CSS.
-  const atual = { e: 0, d: 0, quente: .5 }, passos = {};
-  function anima(nome, alvo, duracaoMs) {
-    clearTimeout(passos[nome]);
-    const de = atual[nome], n = Math.abs(alvo - de) < .02 || primeira ? 1 : 12;
-    let k = 0;
-    (function passo() {
-      k++;
-      atual[nome] = de + (alvo - de) * (k / n);
-      raiz.style.setProperty("--" + nome, atual[nome].toFixed(3));
-      if (k < n) passos[nome] = setTimeout(passo, duracaoMs / n);
-    })();
-  }
+  // --d e --quente mudam direto: o CSS faz o esmaecimento das camadas do fundo (opacidade, leve).
+  // --e (troca de tema) usa View Transitions: a tela antiga esmaece na nova em 3 s.
   let primeira = true; // ao abrir a tela já entra no tema certo, sem animar
+  if (!document.startViewTransition) raiz.classList.add("sem-vt");
   function aplica(t, quente) {
     const { e, d } = tema(isNaN(forcado) ? t : limita(forcado));
-    anima("e", e, 6000);
-    anima("d", d, 20000);
-    if (quente !== undefined) anima("quente", quente, 20000);
+    raiz.style.setProperty("--d", d.toFixed(3));
+    if (quente !== undefined) raiz.style.setProperty("--quente", quente.toFixed(3));
+    if (String(e) === raiz.style.getPropertyValue("--e")) return;
+    const troca = () => raiz.style.setProperty("--e", e);
+    if (!primeira && document.startViewTransition) document.startViewTransition(troca); else troca();
+    if (primeira) requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.add("pronto")));
     primeira = false;
   }
 
@@ -111,7 +103,7 @@
     }
   }
 
-  window.UPDOWN_CLIMA = { calcula, noite, condicao, tema }; // usado nos testes
+  window.UPDOWN_CLIMA = { calcula, noite, condicao, tema, aplica }; // usado nos testes
   atualiza(); setInterval(atualiza, ATUALIZA_MS);
   setInterval(() => { if (ultimo) mostra(calcula(ultimo)); else semDados(); }, 60 * 1000); // acompanha o anoitecer
 })();
